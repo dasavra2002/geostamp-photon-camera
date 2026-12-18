@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="extras_off">关闭</string>
+
+    <string name="extras_section_viewfinder">曝光与构图辅助</string>
+    <string name="extras_zebra">斑马纹</string>
+    <string name="extras_zebra_description">在预览中用条纹标出最亮的区域，拍摄前即可看到过曝。</string>
+    <string name="extras_zebra_threshold">斑马纹阈值</string>
+    <string name="extras_frame_guide">画幅参考线</string>
+    <string name="extras_frame_guide_description">将预览中计划裁切掉的区域调暗。</string>
+    <string name="extras_frame_guide_off">关闭</string>
+    <string name="extras_ghost">叠影参考</string>
+    <string name="extras_ghost_description">在预览上叠加一张半透明照片，便于在同一地点重复拍摄时对齐。</string>
+    <string name="extras_ghost_source">叠影图片来源</string>
+    <string name="extras_ghost_source_last">最近一张照片</string>
+    <string name="extras_ghost_source_picked">选择的图片</string>
+    <string name="extras_ghost_pick">选择图片</string>
+    <string name="extras_ghost_pick_none">尚未选择图片</string>
+    <string name="extras_ghost_pick_change">点按以选择其他图片</string>
+    <string name="extras_ghost_opacity">叠影不透明度</string>
+
+    <string name="extras_section_capture">间隔拍摄与自动水平</string>
+    <string name="extras_interval">间隔拍摄</string>
+    <string name="extras_interval_description">按下快门后连续拍摄一组照片，每张都有各自的位置水印。再次按下快门即可停止。</string>
+    <string name="extras_interval_every">拍摄间隔</string>
+    <string name="extras_interval_progress">间隔拍摄 %1$d / %2$d</string>
+    <string name="extras_interval_stop">停止间隔拍摄</string>
+    <plurals name="extras_interval_photos">
+        <item quantity="other">%d 张</item>
+    </plurals>
+    <plurals name="extras_seconds">
+        <item quantity="other">%d 秒</item>
+    </plurals>
+    <plurals name="extras_minutes">
+        <item quantity="other">%d 分钟</item>
+    </plurals>
+    <string name="extras_auto_level">自动水平</string>
+    <string name="extras_auto_level_description">按拍摄时手机的倾斜角度自动校正照片并裁去边角，可在照片编辑中撤销。</string>
+
+    <string name="extras_section_shutter">免手动快门</string>
+    <string name="extras_clap_shutter">拍手快门</string>
+    <string name="extras_clap_shutter_description">拍手或打响指时拍照。拍照模式下会使用麦克风。</string>
+    <string name="extras_clap_sensitivity">拍手灵敏度</string>
+    <string name="extras_voice_shutter">声控快门</string>
+    <string name="extras_voice_shutter_description">说出“茄子”或“拍照”时拍照。拍照模式下会使用麦克风和系统语音识别。</string>
+    <string name="extras_voice_shutter_words">茄子,拍照,cheese,capture</string>
+    <string name="extras_remote_buttons">遥控按键</string>
+    <string name="extras_remote_buttons_description">蓝牙快门遥控器、自拍杆和耳机按键可以拍照。</string>
+</resources>

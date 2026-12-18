@@ -436,6 +436,13 @@ open class MainActivity : AppCompatActivity() {
                 return true
             }
         }
+        // GeoStamp: Bluetooth remotes and headset buttons work as a shutter.
+        if (com.geostamp.camera.extras.RemoteShutterKeys.isShutterKey(keyCode) &&
+            com.geostamp.camera.extras.ExtrasSettings.get(this).remoteButtons.value
+        ) {
+            if ((event?.repeatCount ?: 0) > 0) return true
+            if (cameraViewModel.handleRemoteShutterKey()) return true
+        }
         PLog.d("MainAct", "onKeyDown: $keyCode")
         return super.onKeyDown(keyCode, event)
     }

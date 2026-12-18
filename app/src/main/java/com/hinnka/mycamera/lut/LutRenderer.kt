@@ -328,6 +328,11 @@ class LutRenderer(context: Context) : GLSurfaceView.Renderer {
     @Volatile
     var focusPeakingEnabled: Boolean = true
 
+    /** GeoStamp: zebra stripe threshold as luma 0..1, or a negative value when zebra is off. */
+    @Volatile
+    var zebraThreshold: Float = -1f
+    private val zebraGl = com.geostamp.camera.extras.ZebraGl()
+
     @Volatile
     var isEyeFocusBusy: Boolean = false
 
@@ -775,6 +780,7 @@ class LutRenderer(context: Context) : GLSurfaceView.Renderer {
         clarityOutputHeight = 0
         filmGrainGl.resetAfterContextLoss()
         highlightDiffusionGl.resetAfterContextLoss()
+        zebraGl.resetAfterContextLoss()
         filmGrainSourceTextureId = 0
         filmGrainSourceFboId = 0
         filmGrainSourceWidth = 0
@@ -1476,7 +1482,8 @@ class LutRenderer(context: Context) : GLSurfaceView.Renderer {
             filmGrainEnabled ||
             eyeFocusSamplingNeeded ||
             hasDualLayer ||
-            (!isAutoFocus && focusPeakingEnabled)
+            (!isAutoFocus && focusPeakingEnabled) ||
+            zebraThreshold >= 0f
         if (requestedFbo && !isMainFboReady(viewportWidth, viewportHeight)) {
             initFbo(viewportWidth, viewportHeight)
         }
@@ -1651,6 +1658,12 @@ class LutRenderer(context: Context) : GLSurfaceView.Renderer {
                 currentTexId = rawOutputTiming.cpu("raw.post.focusPeaking") {
                     renderFocusPeaking(currentTexId, currentWidth, currentHeight)
                 }
+            }
+
+            // GeoStamp: zebra stripes are preview only too.
+            val zebra = zebraThreshold
+            if (zebra >= 0f) {
+                currentTexId = zebraGl.render(currentTexId, currentWidth, currentHeight, zebra)
             }
 
             // 显示到屏幕
@@ -4071,6 +4084,7 @@ class LutRenderer(context: Context) : GLSurfaceView.Renderer {
         toneBase.release()
         filmGrainGl.release()
         highlightDiffusionGl.release()
+        zebraGl.release()
         releaseFilmGrainSourceFramebuffer()
 
         // 释放 HDF 实时预览资源

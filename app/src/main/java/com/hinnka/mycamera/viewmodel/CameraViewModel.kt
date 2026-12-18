@@ -22,6 +22,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.geostamp.camera.extras.AutoLevel
+import com.geostamp.camera.extras.ExtrasSettings
+import com.geostamp.camera.extras.IntervalShooter
 import com.geostamp.camera.photon.GeoStamp
 import com.hinnka.mycamera.camera.*
 import com.hinnka.mycamera.data.ContentRepository
@@ -744,6 +747,17 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
 
     private val locationManager = LocationManager(application)
     private var locationTrackingForeground = false
+
+    // GeoStamp extras: interval shooting (the timer's countdown shows the wait between shots).
+    private val extrasSettings = ExtrasSettings.get(application)
+    val intervalShooter = IntervalShooter(
+        scope = viewModelScope,
+        settings = extrasSettings,
+        isBusy = { state.value.isCapturing },
+        canShoot = { state.value.captureMode.isPhoto },
+        shoot = { capture() },
+        setCountdown = { cameraController.setCountdownValue(it) },
+    )
 
     val state: StateFlow<CameraState> = cameraController.state
     val photoCaptureCapabilities = cameraController.photoCaptureCapabilities
@@ -3421,6 +3435,9 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
             return
         }
 
+        // GeoStamp: with interval shooting on, the shutter starts or stops a run.
+        if (intervalShooter.onShutter(state.value.timerSeconds)) return
+
         startupPrewarmJob?.takeIf { it.isActive }?.let { job ->
             PLog.d(TAG, "Canceling idle capture prewarm for shutter priority")
             job.cancel()
@@ -3431,7 +3448,8 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
 
         applyCaptureLocation()
 
-        val timerSeconds = state.value.timerSeconds
+        // Interval shots skip the self-timer; it ran once before the first shot.
+        val timerSeconds = if (intervalShooter.isFiring) 0 else state.value.timerSeconds
 
         // 检查 VIP 权限
         val currentLut = getLutInfo(currentLutLook.value.id)
@@ -3503,6 +3521,13 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                 photoId = snapshot.photoId,
                 lensLabel = geoStampLensLabel(captureState),
                 isFrontCamera = snapshot.lensFacing == CameraCharacteristics.LENS_FACING_FRONT,
+            )
+            // GeoStamp: auto-level notes the camera's tilt at the shutter.
+            AutoLevel.record(
+                getApplication<Application>(),
+                snapshot.photoId,
+                frontUnmirrored = snapshot.lensFacing == CameraCharacteristics.LENS_FACING_FRONT &&
+                    !snapshot.preferences.mirrorFrontCamera,
             )
         }
     }
@@ -4704,6 +4729,12 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
     fun setLocationTrackingForeground(foreground: Boolean) {
         if (foreground != locationTrackingForeground) {
             if (foreground) GeoStamp.start() else GeoStamp.stop()
+            if (foreground) {
+                AutoLevel.start(getApplication<Application>())
+            } else {
+                AutoLevel.stop()
+                intervalShooter.stop()
+            }
         }
         locationTrackingForeground = foreground
         applyLocationTracking(userPreferencesRepository.current.saveLocation)
@@ -5229,6 +5260,13 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
      * 处理音量键按下
      * @return 是否消费了该事件
      */
+    /** GeoStamp: a Bluetooth remote or headset button pressed the shutter. */
+    fun handleRemoteShutterKey(): Boolean {
+        if (!state.value.isPreviewActive) return false
+        capture()
+        return true
+    }
+
     fun handleVolumeKey(isUp: Boolean): Boolean {
         val action = userPreferencesRepository.current.volumeKeyAction
         if (action == VolumeKeyAction.NONE) return false
@@ -6784,7 +6822,9 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         if (locationTrackingForeground) {
             locationTrackingForeground = false
             GeoStamp.stop()
+            AutoLevel.stop()
         }
+        intervalShooter.stop()
         cameraController.release()
         contentRepository.lutManager.clearCache()
         contentRepository.frameManager.clearCache()

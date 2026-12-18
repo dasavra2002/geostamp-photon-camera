@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GeoStamp camera extras (viewfinder aids, interval shooting, auto-level, hands-free shutter). -->
+<resources>
+    <string name="extras_off">Off</string>
+
+    <string name="extras_section_viewfinder">Exposure and framing aids</string>
+    <string name="extras_zebra">Zebra stripes</string>
+    <string name="extras_zebra_description">Stripe the brightest areas of the preview so you can see overexposure before you shoot.</string>
+    <string name="extras_zebra_threshold">Zebra level</string>
+    <string name="extras_frame_guide">Frame guide</string>
+    <string name="extras_frame_guide_description">Shade the preview outside a crop you plan to use later.</string>
+    <string name="extras_frame_guide_off">Off</string>
+    <string name="extras_frame_guide_239" translatable="false">2.39:1</string>
+    <string name="extras_frame_guide_2" translatable="false">2:1</string>
+    <string name="extras_frame_guide_185" translatable="false">1.85:1</string>
+    <string name="extras_frame_guide_16_9" translatable="false">16:9</string>
+    <string name="extras_frame_guide_3_2" translatable="false">3:2</string>
+    <string name="extras_frame_guide_1" translatable="false">1:1</string>
+    <string name="extras_frame_guide_4_5" translatable="false">4:5</string>
+    <string name="extras_frame_guide_9_16" translatable="false">9:16</string>
+    <string name="extras_ghost">Ghost image</string>
+    <string name="extras_ghost_description">Show a see-through photo over the preview to line up a repeat shot of the same place.</string>
+    <string name="extras_ghost_source">Ghost image source</string>
+    <string name="extras_ghost_source_last">Last photo</string>
+    <string name="extras_ghost_source_picked">Chosen image</string>
+    <string name="extras_ghost_pick">Choose image</string>
+    <string name="extras_ghost_pick_none">No image chosen yet</string>
+    <string name="extras_ghost_pick_change">Tap to choose a different image</string>
+    <string name="extras_ghost_opacity">Ghost opacity</string>
+
+    <string name="extras_section_capture">Interval and auto-level</string>
+    <string name="extras_interval">Interval shooting</string>
+    <string name="extras_interval_description">The shutter takes a series of photos, each with its own location stamp. Press the shutter again to stop.</string>
+    <string name="extras_interval_every">Time between photos</string>
+    <string name="extras_interval_progress">Interval %1$d / %2$d</string>
+    <string name="extras_interval_stop">Stop interval shooting</string>
+    <plurals name="extras_interval_photos">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <plurals name="extras_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
+    <plurals name="extras_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <string name="extras_auto_level">Auto-level</string>
+    <string name="extras_auto_level_description">Straighten each photo by how much the phone was tilted, and crop the corners. You can undo it in the photo editor.</string>
+
+    <string name="extras_section_shutter">Hands-free shutter</string>
+    <string name="extras_clap_shutter">Clap shutter</string>
+    <string name="extras_clap_shutter_description">Take a photo when you clap or snap your fingers. Uses the microphone in photo mode.</string>
+    <string name="extras_clap_sensitivity">Clap sensitivity</string>
+    <string name="extras_voice_shutter">Voice shutter</string>
+    <string name="extras_voice_shutter_description">Take a photo when you say \"cheese\" or \"capture\". Uses the microphone and the phone\'s speech recognition in photo mode.</string>
+    <!-- Comma-separated words that fire the voice shutter, in this language. -->
+    <string name="extras_voice_shutter_words">cheese,capture,shoot,snap</string>
+    <string name="extras_remote_buttons">Remote buttons</string>
+    <string name="extras_remote_buttons_description">Bluetooth shutter remotes, selfie sticks and headset buttons take a photo.</string>
+</resources>
