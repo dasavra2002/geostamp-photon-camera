@@ -330,5 +330,24 @@ fun ExtrasVideoSettings() {
             onExpanded = {},
             onOptionSelected = { label -> settings.timeLapseIntervalMs.value = labels.entries.first { it.value == label }.key },
         )
+
+        ExtrasDivider()
+
+        val slowMotion by settings.slowMotionFps.flow.collectAsState()
+        val slowLabels = SLOW_MOTION_FPS.associateWith { fps ->
+            if (fps == 0) off else stringResource(R.string.extras_slow_motion_option, fps, fps / 30)
+        }
+        val currentSlow = SLOW_MOTION_FPS.minBy { kotlin.math.abs(it - slowMotion) }
+        DropdownSettingItem(
+            title = stringResource(R.string.extras_slow_motion),
+            description = stringResource(R.string.extras_slow_motion_description),
+            value = slowLabels.getValue(currentSlow),
+            options = slowLabels.values.toList(),
+            isLoading = false,
+            onExpanded = {},
+            onOptionSelected = { label -> settings.slowMotionFps.value = slowLabels.entries.first { it.value == label }.key },
+        )
     }
 }
+
+private val SLOW_MOTION_FPS = listOf(0, 120, 240)

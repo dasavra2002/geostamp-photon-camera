@@ -74,6 +74,8 @@ class ExtrasSettings private constructor(context: Context) {
     val videoLocation = BoolSetting("video_location", true)
     /** Time-lapse: one video frame every this many milliseconds; 0 records normal video. */
     val timeLapseIntervalMs = IntSetting("time_lapse_interval_ms", 0, TIME_LAPSE_RANGE_MS)
+    /** Slow motion capture rate (120 or 240 fps); 0 records normal video. */
+    val slowMotionFps = IntSetting("slow_motion_fps", 0, 0..240)
 
     val intervalEnabled: Boolean get() = intervalCount.value > 1
 

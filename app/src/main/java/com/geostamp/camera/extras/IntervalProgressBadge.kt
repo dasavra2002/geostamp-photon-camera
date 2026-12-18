@@ -65,16 +65,23 @@ fun TimeLapseBadge(modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val settings = androidx.compose.runtime.remember(context) { ExtrasSettings.get(context) }
     val intervalMs by settings.timeLapseIntervalMs.flow.collectAsState()
-    if (intervalMs <= 0) return
-    val seconds = intervalMs / 1000f
-    val label = if (seconds % 1f == 0f) "${seconds.toInt()} s" else String.format(java.util.Locale.ROOT, "%.1f s", seconds)
+    val slowMotionFps by settings.slowMotionFps.flow.collectAsState()
+    val text = when {
+        slowMotionFps > 0 -> stringResource(R.string.extras_slow_motion_badge, slowMotionFps)
+        intervalMs > 0 -> {
+            val seconds = intervalMs / 1000f
+            val label = if (seconds % 1f == 0f) "${seconds.toInt()} s" else String.format(java.util.Locale.ROOT, "%.1f s", seconds)
+            stringResource(R.string.extras_time_lapse_badge, label)
+        }
+        else -> return
+    }
     Surface(
         color = Color.Black.copy(alpha = 0.7f),
         shape = RoundedCornerShape(16.dp),
         modifier = modifier,
     ) {
         Text(
-            text = stringResource(R.string.extras_time_lapse_badge, label),
+            text = text,
             color = Color(0xFFFFC107),
             fontSize = 13.sp,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),

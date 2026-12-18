@@ -778,6 +778,17 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
     )
 
     val state: StateFlow<CameraState> = cameraController.state
+
+    init {
+        // GeoStamp extras: slow motion changes the camera session, so reopen like a resolution change.
+        viewModelScope.launch {
+            extrasSettings.slowMotionFps.flow.drop(1).collect {
+                if (state.value.captureMode == CaptureMode.VIDEO && !state.value.videoRecordingState.isRecording) {
+                    reopenCamera()
+                }
+            }
+        }
+    }
     val photoCaptureCapabilities = cameraController.photoCaptureCapabilities
     val livePhotoRecorder get() = cameraController.livePhotoRecorder
     val realtimeStabilizationCoordinator get() = cameraController.realtimeStabilizationCoordinator
