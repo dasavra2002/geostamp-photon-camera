@@ -60,6 +60,12 @@ class ExtrasSettings private constructor(context: Context) {
     val voiceShutter = BoolSetting("voice_shutter", false)
     val remoteButtons = BoolSetting("remote_buttons", true)
 
+    // Video
+    /** Write the GPS position into each video file (the standard MP4 location tag). */
+    val videoLocation = BoolSetting("video_location", true)
+    /** Time-lapse: one video frame every this many milliseconds; 0 records normal video. */
+    val timeLapseIntervalMs = IntSetting("time_lapse_interval_ms", 0, TIME_LAPSE_RANGE_MS)
+
     val intervalEnabled: Boolean get() = intervalCount.value > 1
 
     inner class BoolSetting(private val key: String, default: Boolean) {
@@ -115,6 +121,7 @@ class ExtrasSettings private constructor(context: Context) {
         val INTERVAL_COUNT_RANGE = 0..999
         val INTERVAL_SECONDS_RANGE = 1..3600
         val CLAP_SENSITIVITY_RANGE = 10..100
+        val TIME_LAPSE_RANGE_MS = 0..600_000
 
         @Volatile
         private var instance: ExtrasSettings? = null

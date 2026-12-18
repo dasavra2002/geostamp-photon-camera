@@ -178,6 +178,8 @@ class VideoRecorder(
     private var muxerStarted = false
     @Volatile
     private var audioEnabled = true
+    /** GeoStamp time-lapse for the current recording, or null for normal video. */
+    private var timeLapseClock: com.geostamp.camera.extras.TimeLapseClock? = null
     private var pendingVideoSamples = mutableListOf<EncodedSample>()
     private var pendingAudioSamples = mutableListOf<EncodedSample>()
     private var videoFormat: MediaFormat? = null
@@ -262,6 +264,9 @@ class VideoRecorder(
         // 片门全开使用最大相机输入尺寸，设备横竖屏差异通过容器 rotation metadata 表达。
         requestedSize = requestedOutputSize
         requestedFps = fps
+        timeLapseClock = com.geostamp.camera.extras.VideoExtras.timeLapseIntervalNs(context)
+            .takeIf { it > 0L }
+            ?.let { com.geostamp.camera.extras.TimeLapseClock(it, fps) }
         requestedBitrateMbps = bitrateMbps
         requestedCodecMime = codecMime
         requestedColorConfig = colorConfig
@@ -296,7 +301,8 @@ class VideoRecorder(
                 initializeRealtimeRenderer(isFrameOpticallyInverted)
             }
             createMuxer()
-            audioEnabled = initAudioEncoder(startLoop = false)
+            // A time-lapse has no sound: the audio would not match the sped-up picture.
+            audioEnabled = timeLapseClock == null && initAudioEncoder(startLoop = false)
             startVideoDrain()
         } catch (e: Exception) {
             PLog.e(TAG, "Failed to prepare video recording before start", e)
@@ -734,6 +740,8 @@ class VideoRecorder(
         muxer = MediaMuxer(output.descriptor.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4).apply {
             setOrientationHint(requestedOrientationHintDegrees)
             colorMetadataTrackIndex = VideoColorMetadata.addTrack(this)
+            // GeoStamp: GPS position in the video file.
+            com.geostamp.camera.extras.VideoExtras.applyLocation(context, this)
         }
     }
 
@@ -1161,6 +1169,12 @@ class VideoRecorder(
         return activeAudioConfig.channelCount * AUDIO_BYTES_PER_SAMPLE
     }
 
+    /** Camera timestamp to encoder time; a time-lapse keeps only some frames (0 drops one). */
+    private fun mapRecordingPresentationTimeNs(cameraTimestampNs: Long): Long {
+        val boottimeNs = mapCameraTimestampToBoottimeNs(cameraTimestampNs)
+        return timeLapseClock?.map(boottimeNs) ?: boottimeNs
+    }
+
     private fun mapCameraTimestampToBoottimeNs(cameraTimestampNs: Long): Long {
         if (!cameraTimestampCalibrated) {
             val nowBoottimeNs = SystemClock.elapsedRealtimeNanos()
@@ -1251,7 +1265,7 @@ class VideoRecorder(
                 }
                 val presentationTimeNs = yuvFrame.use { frame ->
                     videoRenderer.renderLatestFrame(
-                        mapPresentationTimeNs = ::mapCameraTimestampToBoottimeNs,
+                        mapPresentationTimeNs = ::mapRecordingPresentationTimeNs,
                         yuvImage = frame?.image,
                         onSnapshot = snapshotCallback,
                     )

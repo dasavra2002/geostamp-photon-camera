@@ -2015,6 +2015,8 @@ fun SettingsScreen(
                             }
                         )
                     }
+                    // GeoStamp extras
+                    com.geostamp.camera.extras.ExtrasVideoSettings()
                 }
 
                 SettingsPage.PHOTO_MODE -> {

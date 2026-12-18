@@ -59,4 +59,13 @@
     <string name="extras_voice_shutter_words">cheese,capture,shoot,snap</string>
     <string name="extras_remote_buttons">Remote buttons</string>
     <string name="extras_remote_buttons_description">Bluetooth shutter remotes, selfie sticks and headset buttons take a photo.</string>
+
+    <string name="extras_section_video">GeoStamp video</string>
+    <string name="extras_video_location">Save location in videos</string>
+    <string name="extras_video_location_description">Write the GPS position into each video file, so galleries and maps can show where it was filmed.</string>
+    <string name="extras_time_lapse">Time-lapse</string>
+    <string name="extras_time_lapse_description">Record one frame at each interval and play them back at normal speed. Time-lapse videos have no sound.</string>
+    <string name="extras_time_lapse_every">1 frame every %1$s</string>
+    <string name="extras_time_lapse_fraction">1 frame every %1$.1f s</string>
+    <string name="extras_time_lapse_badge">Time-lapse %1$s</string>
 </resources>

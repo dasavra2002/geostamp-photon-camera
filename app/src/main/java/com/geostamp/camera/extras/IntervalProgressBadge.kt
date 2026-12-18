@@ -12,6 +12,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,5 +50,28 @@ fun IntervalProgressBadge(progress: IntervalProgress, onStop: () -> Unit, modifi
                 fontSize = 13.sp,
             )
         }
+    }
+}
+
+/** "Time-lapse 2 s" pill shown in video mode while time-lapse is on. */
+@Composable
+fun TimeLapseBadge(modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val settings = androidx.compose.runtime.remember(context) { ExtrasSettings.get(context) }
+    val intervalMs by settings.timeLapseIntervalMs.flow.collectAsState()
+    if (intervalMs <= 0) return
+    val seconds = intervalMs / 1000f
+    val label = if (seconds % 1f == 0f) "${seconds.toInt()} s" else String.format(java.util.Locale.ROOT, "%.1f s", seconds)
+    Surface(
+        color = Color.Black.copy(alpha = 0.7f),
+        shape = RoundedCornerShape(16.dp),
+        modifier = modifier,
+    ) {
+        Text(
+            text = stringResource(R.string.extras_time_lapse_badge, label),
+            color = Color(0xFFFFC107),
+            fontSize = 13.sp,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        )
     }
 }

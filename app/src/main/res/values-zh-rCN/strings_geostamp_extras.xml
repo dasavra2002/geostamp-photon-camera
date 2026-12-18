@@ -46,4 +46,13 @@
     <string name="extras_voice_shutter_words">茄子,拍照,cheese,capture</string>
     <string name="extras_remote_buttons">遥控按键</string>
     <string name="extras_remote_buttons_description">蓝牙快门遥控器、自拍杆和耳机按键可以拍照。</string>
+
+    <string name="extras_section_video">GeoStamp 视频</string>
+    <string name="extras_video_location">在视频中保存位置</string>
+    <string name="extras_video_location_description">将 GPS 位置写入每个视频文件，相册和地图可以显示拍摄地点。</string>
+    <string name="extras_time_lapse">延时摄影</string>
+    <string name="extras_time_lapse_description">每隔一段时间录制一帧，并以正常速度播放。延时视频没有声音。</string>
+    <string name="extras_time_lapse_every">每 %1$s 一帧</string>
+    <string name="extras_time_lapse_fraction">每 %1$.1f 秒一帧</string>
+    <string name="extras_time_lapse_badge">延时 %1$s</string>
 </resources>

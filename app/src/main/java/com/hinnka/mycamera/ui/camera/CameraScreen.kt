@@ -22,6 +22,7 @@ import com.geostamp.camera.photon.GeoStampCameraOverlay
 import com.geostamp.camera.extras.ExtrasSettings
 import com.geostamp.camera.extras.HandsFreeShutterEffect
 import com.geostamp.camera.extras.IntervalProgressBadge
+import com.geostamp.camera.extras.TimeLapseBadge
 import com.geostamp.camera.extras.ViewfinderExtrasOverlay
 import com.hinnka.mycamera.ui.prefs.rememberUserPreferencesRepository
 import com.hinnka.mycamera.data.UserPreferences
@@ -1775,6 +1776,15 @@ fun CameraScreen(
                             switchingCameras = geoStampSwitching,
                             onShootAllCameras = { viewModel.geoStampShootAllCameras() },
                         )
+
+                        // GeoStamp: time-lapse indicator in video mode.
+                        if (state.captureMode == CaptureMode.VIDEO) {
+                            TimeLapseBadge(
+                                modifier = Modifier
+                                    .padding(top = overlayTopPadding + 48.dp)
+                                    .align(Alignment.TopCenter)
+                            )
+                        }
 
                         // GeoStamp: interval run progress (tap to stop).
                         intervalProgress?.let { progress ->

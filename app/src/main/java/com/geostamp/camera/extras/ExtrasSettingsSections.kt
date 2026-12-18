@@ -261,3 +261,45 @@ fun ExtrasShutterSettings() {
         )
     }
 }
+
+private val TIME_LAPSE_INTERVALS_MS = listOf(0, 500, 1000, 2000, 3000, 5000, 10_000, 30_000, 60_000)
+
+/** Settings > Video: GPS in video files and time-lapse. */
+@Composable
+fun ExtrasVideoSettings() {
+    val context = LocalContext.current
+    val settings = remember(context) { ExtrasSettings.get(context) }
+    val location by settings.videoLocation.flow.collectAsState()
+    val timeLapse by settings.timeLapseIntervalMs.flow.collectAsState()
+
+    Spacer(Modifier.height(16.dp))
+    SettingsSection(title = stringResource(R.string.extras_section_video)) {
+        SwitchSettingItem(
+            title = stringResource(R.string.extras_video_location),
+            description = stringResource(R.string.extras_video_location_description),
+            checked = location,
+            onCheckedChange = { settings.videoLocation.value = it },
+        )
+
+        ExtrasDivider()
+
+        val off = stringResource(R.string.extras_off)
+        val labels = TIME_LAPSE_INTERVALS_MS.associateWith { ms ->
+            when {
+                ms == 0 -> off
+                ms < 1000 -> stringResource(R.string.extras_time_lapse_fraction, ms / 1000f)
+                else -> stringResource(R.string.extras_time_lapse_every, formatSeconds(ms / 1000))
+            }
+        }
+        val current = TIME_LAPSE_INTERVALS_MS.minBy { kotlin.math.abs(it - timeLapse) }
+        DropdownSettingItem(
+            title = stringResource(R.string.extras_time_lapse),
+            description = stringResource(R.string.extras_time_lapse_description),
+            value = labels.getValue(current),
+            options = labels.values.toList(),
+            isLoading = false,
+            onExpanded = {},
+            onOptionSelected = { label -> settings.timeLapseIntervalMs.value = labels.entries.first { it.value == label }.key },
+        )
+    }
+}
