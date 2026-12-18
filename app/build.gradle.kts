@@ -11,7 +11,8 @@ android {
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        applicationId = "com.hinnka.mycamera"
+        // GeoStamp Camera: own app id (the code keeps PhotonCamera's package names).
+        applicationId = "com.geostamp.photon"
         minSdk = 30
         targetSdk = 36
         versionCode = 179
@@ -72,21 +73,13 @@ android {
     productFlavors {
         create("dev") {
             dimension = "channel"
-            applicationId = "com.hinnka.mycamera.dev"
+            applicationId = "com.geostamp.photon.dev"
         }
         create("google") {
             dimension = "channel"
         }
         create("default") {
             dimension = "channel"
-        }
-        create("samsung") {
-            dimension = "channel"
-            applicationId = "com.samsung.android.scan3d"
-        }
-        create("meitu") {
-            dimension = "channel"
-            applicationId = "com.meitu.meiyancamera"
         }
     }
 
@@ -110,18 +103,6 @@ android {
 
     sourceSets {
         getByName("dev") {
-            java {
-                srcDir("src/default/java")
-            }
-            manifest.srcFile("src/default/AndroidManifest.xml")
-        }
-        getByName("samsung") {
-            java {
-                srcDir("src/default/java")
-            }
-            manifest.srcFile("src/default/AndroidManifest.xml")
-        }
-        getByName("meitu") {
             java {
                 srcDir("src/default/java")
             }
@@ -184,11 +165,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.gson)
 
-    // Bugly for default flavor
-    "defaultImplementation"(libs.bugly.crashreport)
-    "samsungImplementation"(libs.bugly.crashreport)
-    "meituImplementation"(libs.bugly.crashreport)
-    "devImplementation"(libs.bugly.crashreport)
+    // GeoStamp build: no Bugly crash reporting (BuglyHelper is a no-op in every flavor).
 
     // Billing for google flavor
     "googleImplementation"(libs.google.billing)

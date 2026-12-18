@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Photon Camera</string>
+    <string name="app_name">GeoStamp Camera</string>
     
     <!-- Camera Controls -->
     <string name="switch_camera">카메라 전환</string>

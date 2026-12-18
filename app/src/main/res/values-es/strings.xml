@@ -1,6 +1,6 @@
 <resources>
     <string name="camera_video_fps_unavailable">No se puede grabar porque la cámara no proporcionó intervalos válidos de fotogramas por segundo.</string>
-    <string name="app_name">Photon Camera</string>
+    <string name="app_name">GeoStamp Camera</string>
 
     <!-- Camera Controls -->
     <string name="switch_camera">Cambiar de cámara</string>

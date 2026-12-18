@@ -1,0 +1,16 @@
+GeoStamp Camera
+Copyright 2026 GeoStamp Camera contributors
+
+This product is based on Photon Camera by hinnka (https://github.com/bjzhou/PhotonCamera),
+licensed under the Apache License, Version 2.0. Imported from commit
+916858ed31a0518484af361f575ff47d08210056.
+
+Changes from Photon Camera:
+- App id changed to com.geostamp.photon and the app renamed GeoStamp Camera.
+- Samsung and Meitu build flavors removed (they reused other companies' package names).
+- Bugly crash reporting and Photon Camera's update check turned off.
+- GeoStamp geotagging added: GPS stamp, address, map, coordinate formats, signed capture
+  proof, geofences, Bluetooth GNSS/RTK, reports and photo map (com.geostamp.camera.*).
+
+Third-party components, models, fonts, LUTs and other assets in this repository keep the
+license notices that come with them.
