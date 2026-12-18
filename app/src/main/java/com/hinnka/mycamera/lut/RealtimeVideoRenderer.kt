@@ -108,6 +108,12 @@ class RealtimeVideoRenderer(
     private val postProcessEnabled: Boolean
         get() = softLightEnabled || highlightDiffusionEnabled || finalFilmGrainEnabled
     private val softLightGl = SoftLightGl(TAG)
+    // GeoStamp: the location stamp burned into every recorded frame.
+    private val geoStampGl = com.geostamp.camera.photon.VideoStampGl()
+
+    /** Rotation the video file will carry, so the stamp can be drawn upright for playback. */
+    @Volatile
+    var geoStampOrientationHintDegrees: Int = 0
     private val highlightDiffusionGl = HighlightDiffusionGl(TAG)
 
     private fun spatialEffectAmount(select: (ColorRecipeParams) -> Float): Float {
@@ -362,6 +368,8 @@ class RealtimeVideoRenderer(
         }
 
         val snapshotPbo = if (onSnapshot != null) beginSnapshotReadback() else 0
+        // After the snapshot read so a photo taken while filming is not stamped twice.
+        geoStampGl.draw(encoderOutputSize.width, encoderOutputSize.height, geoStampOrientationHintDegrees)
         try {
             timing.cpu("encoder.submit") {
                 EGLExt.eglPresentationTimeANDROID(eglDisplay, encoderEglSurface, presentationTimeNs)
@@ -1086,6 +1094,7 @@ class RealtimeVideoRenderer(
         ) {
             makeCurrent()
         }
+        geoStampGl.release()
         cameraSurfaceTexture?.setOnFrameAvailableListener(null)
         cameraSurface?.release()
         cameraSurface = null

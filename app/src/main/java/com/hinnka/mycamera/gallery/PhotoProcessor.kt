@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.graphics.SurfaceTexture
 import android.os.Build
 import android.util.Size
+import com.geostamp.camera.photon.GeoStamp
 import com.hinnka.mycamera.camera.AspectRatio
 import com.hinnka.mycamera.data.UserPreferencesRepository
 import com.hinnka.mycamera.frame.FrameManager
@@ -1182,6 +1183,11 @@ class PhotoProcessor(
         metadata: MediaMetadata,
         gainmapResult: GainmapResult?,
     ): HdrFrameOutput = withContext(Dispatchers.IO) {
+        if (GeoStamp.altersPixels(metadata.customProperties)) {
+            // GeoStamp: stamped photos carry a signed capture proof, which is saved as XMP and
+            // can't share the file with an Ultra HDR gain map, so they are plain SDR JPEGs.
+            return@withContext HdrFrameOutput(applyFrame(input, metadata), null)
+        }
         val resolvedFrame = resolveFrame(input, metadata) ?: return@withContext HdrFrameOutput(input, gainmapResult)
         val framedBitmap = frameRenderer.render(input, resolvedFrame.template, resolvedFrame.metadata)
         if (framedBitmap === input) {
@@ -1339,8 +1345,31 @@ class PhotoProcessor(
         input: Bitmap,
         metadata: MediaMetadata,
     ): Bitmap {
-        val resolvedFrame = resolveFrame(input, metadata) ?: return input
-        return frameRenderer.render(input, resolvedFrame.template, resolvedFrame.metadata)
+        // GeoStamp: the picture-in-picture selfie and document mode change the photo itself,
+        // inside Photon's frame.
+        val base = GeoStamp.prepare(input, metadata.customProperties)
+        val resolvedFrame = resolveFrame(base, metadata)
+        val framed = resolvedFrame?.let { frameRenderer.render(base, it.template, it.metadata) } ?: base
+        if (framed !== base && base !== input && !base.isRecycled) base.recycle()
+        // GeoStamp: the location stamp goes on top of Photon's frame.
+        val stamped = applyGeoStamp(framed, metadata)
+        if (stamped !== framed && framed !== input && !framed.isRecycled) framed.recycle()
+        return stamped
+    }
+
+    private fun applyGeoStamp(input: Bitmap, metadata: MediaMetadata): Bitmap {
+        if (!GeoStamp.isStamped(metadata.customProperties)) return input
+        return GeoStamp.applyStamp(
+            input,
+            metadata.customProperties,
+            GeoStamp.shotParams(
+                iso = metadata.iso,
+                shutterSpeed = metadata.shutterSpeed,
+                focalLength = metadata.focalLength35mm ?: metadata.focalLength,
+                aperture = metadata.aperture,
+                model = metadata.deviceModel,
+            ),
+        )
     }
 
     private suspend fun resolveFrame(
@@ -1356,7 +1385,7 @@ class PhotoProcessor(
             dateTaken = metadata.dateTaken ?: System.currentTimeMillis(),
             width = if (metadata.width > 0) metadata.width else input.width,
             height = if (metadata.height > 0) metadata.height else input.height,
-            customProperties = metadata.customProperties.ifEmpty { customProperties }
+            customProperties = GeoStamp.withoutStamp(metadata.customProperties).ifEmpty { customProperties }
         )
         return ResolvedFrame(
             template = template,

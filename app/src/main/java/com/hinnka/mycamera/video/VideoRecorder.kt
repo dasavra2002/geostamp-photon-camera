@@ -446,6 +446,7 @@ class VideoRecorder(
             enhancedStabilizationLookahead = requestedEnhancedStabilizationLookahead,
             isFrameOpticallyInverted = isFrameOpticallyInverted,
         )
+        realtimeRenderer.geoStampOrientationHintDegrees = requestedOrientationHintDegrees
         renderer = realtimeRenderer
         realtimeRenderer.initialize(
             encoderSurface = encoderSurface,

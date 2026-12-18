@@ -27,9 +27,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Unit tests
-        run: ./gradlew :app:testDefaultDebugUnitTest --console=plain
-
+      # PhotonCamera's own unit tests (app/src/test) don't compile at the imported upstream commit:
+      # they use classes that aren't in its sources (e.g. PhotonDehazeTuning). Upstream CI only
+      # builds the app, so this workflow does the same; the build compiles all app code.
       - name: Build debug APK
         run: ./gradlew :app:assembleDefaultDebug --console=plain
 

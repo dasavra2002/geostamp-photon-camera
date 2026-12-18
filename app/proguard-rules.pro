@@ -33,3 +33,7 @@
     native <methods>;
 }
 
+
+# GeoStamp: stamp snapshots are stored as JSON by field and enum name (Gson), so keep them.
+-keep class com.geostamp.camera.** { *; }
+-keepclassmembers enum com.geostamp.camera.** { *; }
