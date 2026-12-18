@@ -102,18 +102,13 @@ import com.geostamp.camera.data.CoordinateFormat
 import com.geostamp.camera.data.DateFormat
 import com.geostamp.camera.data.FontStyle
 import com.geostamp.camera.data.FrameDataDensity
-import com.geostamp.camera.data.FrameGuide
 import com.geostamp.camera.data.GeofenceManager
 import com.geostamp.camera.data.GeofenceSite
-import com.geostamp.camera.data.GridType
 import com.geostamp.camera.data.Labeled
 import com.geostamp.camera.data.MapPosition
 import com.geostamp.camera.data.MapType
 import com.geostamp.camera.data.OfflineMapManager
 import com.geostamp.camera.data.TileSources
-import com.geostamp.camera.data.PhotoAspect
-import com.geostamp.camera.data.PhotoFormat
-import com.geostamp.camera.data.SnapshotMode
 import com.geostamp.camera.data.StampBackground
 import com.geostamp.camera.data.StampColor
 import com.geostamp.camera.data.StampDataRepository
@@ -124,10 +119,6 @@ import com.geostamp.camera.data.StampPosition
 import com.geostamp.camera.data.StampSettings
 import com.geostamp.camera.data.StampSize
 import com.geostamp.camera.data.StampTemplate
-import com.geostamp.camera.data.VideoAspect
-import com.geostamp.camera.data.VideoCodec
-import com.geostamp.camera.data.VideoRes
-import com.geostamp.camera.data.VolumeButtonAction
 import com.geostamp.camera.data.WatermarkStyle
 import com.geostamp.camera.location.BluetoothGpsManager
 import com.geostamp.camera.stamp.FrameWatermarkRenderer
@@ -566,161 +557,6 @@ private fun WatermarksTabContent(
                         valueRange = 40f..100f,
                     )
                 }
-            }
-        }
-    }
-}
-
-// ==========================================================================================
-// Tab 1: Camera & Optics
-// ==========================================================================================
-
-@Composable
-private fun CameraTabContent(cam: CameraSettings?) {
-    if (cam == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Camera hardware controls unavailable", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        return
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        // Photo Specs Card
-        item(key = "photo_specs_card") {
-            SettingsGroupCard(title = "Photo") {
-                ChoiceRow("Photo Format", cam.photoFormat, PhotoFormat.entries) { cam.photoFormat = it }
-                ChoiceRow("Photo Aspect Ratio", cam.photoAspect, PhotoAspect.entries) { cam.photoAspect = it }
-                ChoiceRow("Timer Delay", cam.timerSeconds, listOf(0, 3, 5, 10)) { cam.timerSeconds = it }
-                ChoiceRow("Burst Multiplier", cam.burstCount, listOf(1, 3, 5, 10)) { cam.burstCount = it }
-            }
-        }
-
-        // Viewfinder Guides & Assists
-        item(key = "viewfinder_assists_card") {
-            SettingsGroupCard(title = "Viewfinder guides") {
-                ChoiceRow("Grid Guides", cam.grid, GridType.entries) { cam.grid = it }
-                ChoiceRow("Frame Aspect Mask", cam.frameGuide, FrameGuide.entries) { cam.frameGuide = it }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                ToggleRow(
-                    title = "Focus Peaking",
-                    subtitle = "Highlight in-focus contrast edges with neon green lines in manual focus",
-                    checked = cam.focusPeaking,
-                    onCheckedChange = { cam.focusPeaking = it },
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                ToggleRow(
-                    title = "Exposure Verification",
-                    subtitle = "Zebra pattern: Blue for underexposed shadows & Red for overexposed highlights",
-                    checked = cam.exposureVerification,
-                    onCheckedChange = { cam.exposureVerification = it },
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                ToggleRow(
-                    title = "Viewfinder Histogram",
-                    subtitle = "Real-time luminance distribution graph on viewfinder",
-                    checked = cam.histogram,
-                    onCheckedChange = { cam.histogram = it },
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                ToggleRow(
-                    title = "Electronic Horizon Level",
-                    subtitle = "Show pitch and roll tilt indicator on preview",
-                    checked = cam.level,
-                    onCheckedChange = { cam.level = it },
-                )
-            }
-        }
-
-        // Video Settings Card
-        item(key = "video_settings_card") {
-            SettingsGroupCard(title = "Video") {
-                ChoiceRow("Video Resolution", cam.videoRes, VideoRes.entries) { cam.videoRes = it }
-                ChoiceRow("Video Aspect Ratio", cam.videoAspect, VideoAspect.entries) { cam.videoAspect = it }
-                ChoiceRow("Video Encoder", cam.videoCodec, VideoCodec.entries) { cam.videoCodec = it }
-                ChoiceRow("Take Photos While Recording", cam.snapshotMode, SnapshotMode.entries) { cam.snapshotMode = it }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                ToggleRow(
-                    title = "Auto Frame Rate",
-                    subtitle = "Auto adjust 60 fps to 30/24 fps in low light or high heat",
-                    checked = cam.autoFrameRate,
-                    onCheckedChange = { cam.autoFrameRate = it },
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                ToggleRow(
-                    title = "Allow Tagging Videos",
-                    subtitle = "Show Tag button while recording to bookmark moments with JSON timestamps",
-                    checked = cam.allowVideoTagging,
-                    onCheckedChange = { cam.allowVideoTagging = it },
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                ToggleRow(
-                    title = "Motion Tracking Focus",
-                    subtitle = "Tap moving subject to continuously track and keep in focus",
-                    checked = cam.motionTrackingFocus,
-                    onCheckedChange = { cam.motionTrackingFocus = it },
-                )
-            }
-        }
-
-        // Hardware Buttons Card
-        item(key = "hardware_buttons_card") {
-            SettingsGroupCard(title = "Volume buttons") {
-                ChoiceRow("Volume Buttons Action", cam.volumeButtonAction, VolumeButtonAction.entries) {
-                    cam.volumeButtonAction = it
-                }
-            }
-        }
-
-        // Preserve Settings Card
-        item(key = "preserve_settings_card") {
-            SettingsGroupCard(title = "Remember between launches") {
-                Text(
-                    text = "Retain previously used modes and parameters instead of resetting to default choices when launching the camera.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                ToggleRow(
-                    title = "Camera Mode",
-                    subtitle = "Preserve Photo / Video / Timelapse choice",
-                    checked = cam.preserveCameraMode,
-                    onCheckedChange = { cam.preserveCameraMode = it },
-                )
-                ToggleRow(
-                    title = "Selected Lens",
-                    subtitle = "Preserve focal length and active lens",
-                    checked = cam.preservePortraitFocalLength,
-                    onCheckedChange = { cam.preservePortraitFocalLength = it },
-                )
-                ToggleRow(
-                    title = "Manual Parameters",
-                    subtitle = "Preserve manual ISO, shutter speed, WB Kelvin, and focus",
-                    checked = cam.preserveParameters,
-                    onCheckedChange = { cam.preserveParameters = it },
-                )
-                ToggleRow(
-                    title = "Exposure Compensation",
-                    subtitle = "Preserve custom EV brightness offsets",
-                    checked = cam.preserveExposureCompensation,
-                    onCheckedChange = { cam.preserveExposureCompensation = it },
-                )
-                ToggleRow(
-                    title = "Night Mode Extension",
-                    subtitle = "Preserve low-light night mode toggle",
-                    checked = cam.preserveAutoNightMode,
-                    onCheckedChange = { cam.preserveAutoNightMode = it },
-                )
-                ToggleRow(
-                    title = "Document & AI Mode",
-                    subtitle = "Preserve document scanner and signboard OCR mode",
-                    checked = cam.preserveAiCamera,
-                    onCheckedChange = { cam.preserveAiCamera = it },
-                )
             }
         }
     }
