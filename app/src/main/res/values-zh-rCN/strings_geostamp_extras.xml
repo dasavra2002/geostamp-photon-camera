@@ -62,4 +62,33 @@
     <string name="extras_focus_bracket_around">主体前后</string>
     <string name="extras_focus_bracket_to_infinity">主体到无穷远</string>
     <string name="extras_focus_bracket_progress">对焦包围 %1$d / %2$d</string>
+    <!-- 照片工具（工具箱） -->
+    <string name="extras_tool_focus_stack">景深合成</string>
+    <string name="extras_tool_focus_stack_desc">把对焦包围照片合成一张全清晰照片</string>
+    <string name="extras_tool_focus_stack_help">选择同一场景、在不同距离对焦的照片（例如对焦包围）。结果的每个区域取自该处最清晰的照片，并会校正照片之间的轻微手抖。</string>
+    <string name="extras_tool_panorama">全景拼接</string>
+    <string name="extras_tool_panorama_desc">把相互重叠的照片拼成宽幅全景</string>
+    <string name="extras_tool_panorama_help">选择原地转动拍摄的照片，按从一侧到另一侧的顺序选择。相邻照片约重叠三分之一。保持手机水平，边缘处尽量避免移动的物体。</string>
+    <string name="extras_tool_dro">动态范围优化</string>
+    <string name="extras_tool_dro_desc">提亮暗部、压低高光</string>
+    <string name="extras_tool_dro_help">提亮暗处、压暗亮处，同时保留局部对比度。适用于任意 JPEG 或 HEIC 照片。</string>
+    <string name="extras_tool_dro_strength">强度 %1$d%%</string>
+    <string name="extras_tool_back">返回</string>
+    <string name="extras_tool_pick_photos">选择照片</string>
+    <string name="extras_tool_pick_photo">选择照片</string>
+    <string name="extras_tool_run">生成</string>
+    <plurals name="extras_tool_selected">
+        <item quantity="other">已选择 %1$d 张照片</item>
+    </plurals>
+    <string name="extras_tool_need_two">请至少选择两张照片。</string>
+    <string name="extras_tool_working">处理中…</string>
+    <string name="extras_tool_saved">已保存到相册。</string>
+    <string name="extras_tool_result">结果</string>
+    <string name="extras_tool_open">打开</string>
+    <string name="extras_tool_error_no_overlap">第 %1$d 张和第 %2$d 张照片重叠不足，无法拼接。</string>
+    <string name="extras_tool_error_too_large">全景图过大，请减少照片数量。</string>
+    <string name="extras_tool_error_size">第 %1$d 张照片与第一张尺寸不同。</string>
+    <string name="extras_tool_error_memory">内存不足，请减少照片数量。</string>
+    <string name="extras_tool_error_save">无法保存照片。</string>
+    <string name="extras_tool_error_generic">出错了：%1$s</string>
 </resources>

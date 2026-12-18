@@ -75,4 +75,34 @@
     <string name="extras_focus_bracket_around">Around the subject</string>
     <string name="extras_focus_bracket_to_infinity">Subject to infinity</string>
     <string name="extras_focus_bracket_progress">Focus bracket %1$d / %2$d</string>
+    <!-- Photo tools (Toolbox) -->
+    <string name="extras_tool_focus_stack">Focus stacking</string>
+    <string name="extras_tool_focus_stack_desc">Merge focus-bracketed photos into one sharp photo</string>
+    <string name="extras_tool_focus_stack_help">Pick photos of the same scene focused at different distances, for example a focus bracket. Each part of the result comes from the photo that is sharpest there. Small hand movement between photos is corrected.</string>
+    <string name="extras_tool_panorama">Panorama</string>
+    <string name="extras_tool_panorama_desc">Join overlapping photos into a wide panorama</string>
+    <string name="extras_tool_panorama_help">Pick photos taken while turning on the spot, in order from one side to the other. Neighbouring photos should overlap by about a third. Keep the phone level and avoid moving subjects near the edges.</string>
+    <string name="extras_tool_dro">Dynamic range</string>
+    <string name="extras_tool_dro_desc">Lift shadows and tame highlights in a photo</string>
+    <string name="extras_tool_dro_help">Brightens dark areas and darkens bright areas while keeping local contrast, like a dynamic range optimiser. Works on any JPEG or HEIC photo.</string>
+    <string name="extras_tool_dro_strength">Strength %1$d%%</string>
+    <string name="extras_tool_back">Back</string>
+    <string name="extras_tool_pick_photos">Choose photos</string>
+    <string name="extras_tool_pick_photo">Choose photo</string>
+    <string name="extras_tool_run">Create</string>
+    <plurals name="extras_tool_selected">
+        <item quantity="one">%1$d photo selected</item>
+        <item quantity="other">%1$d photos selected</item>
+    </plurals>
+    <string name="extras_tool_need_two">Choose at least two photos.</string>
+    <string name="extras_tool_working">Working…</string>
+    <string name="extras_tool_saved">Saved to your photos.</string>
+    <string name="extras_tool_result">Result</string>
+    <string name="extras_tool_open">Open</string>
+    <string name="extras_tool_error_no_overlap">Photos %1$d and %2$d don\'t overlap enough to be joined.</string>
+    <string name="extras_tool_error_too_large">The panorama would be too large. Use fewer photos.</string>
+    <string name="extras_tool_error_size">Photo %1$d is not the same size as the first one.</string>
+    <string name="extras_tool_error_memory">Not enough memory. Use fewer photos.</string>
+    <string name="extras_tool_error_save">Could not save the photo.</string>
+    <string name="extras_tool_error_generic">Something went wrong: %1$s</string>
 </resources>

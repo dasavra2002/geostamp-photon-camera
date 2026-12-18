@@ -48,6 +48,12 @@
                 android:label="@string/geostamp_title"
                 android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
                 android:theme="@style/Theme.MyCamera" />
+        <!-- GeoStamp extras: focus stacking, panorama and dynamic range tools -->
+        <activity
+                android:name="com.geostamp.camera.extras.tools.ExtrasToolsActivity"
+                android:exported="false"
+                android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+                android:theme="@style/Theme.MyCamera" />
         <receiver
                 android:name="com.geostamp.camera.widget.GeoStampAppWidgetProvider"
                 android:exported="true"
