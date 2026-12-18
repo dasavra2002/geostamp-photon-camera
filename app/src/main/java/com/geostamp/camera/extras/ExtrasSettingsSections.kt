@@ -29,6 +29,7 @@ import com.hinnka.mycamera.ui.settings.SwitchSettingItem
 import kotlin.math.roundToInt
 
 private val INTERVAL_COUNTS = listOf(0, 3, 5, 10, 20, 50, 100, 200, 500, 999)
+private val FOCUS_BRACKET_FRAMES = listOf(0, 3, 5, 7, 10, 15, 20, 30)
 private val INTERVAL_SECONDS = listOf(1, 2, 3, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600)
 
 @Composable
@@ -176,6 +177,34 @@ fun ExtrasCaptureSettings() {
                 onOptionSelected = { label ->
                     settings.intervalSeconds.value = secondLabels.entries.first { it.value == label }.key
                 },
+            )
+        }
+
+        ExtrasDivider()
+
+        val bracketFrames by settings.focusBracketFrames.flow.collectAsState()
+        val bracketRange by settings.focusBracketRange.flow.collectAsState()
+        val frameLabels = FOCUS_BRACKET_FRAMES.associateWith { n ->
+            if (n == 0) off else pluralStringResource(R.plurals.extras_interval_photos, n, n)
+        }
+        DropdownSettingItem(
+            title = stringResource(R.string.extras_focus_bracket),
+            description = stringResource(R.string.extras_focus_bracket_description),
+            value = frameLabels.getValue(FOCUS_BRACKET_FRAMES.minBy { kotlin.math.abs(it - bracketFrames) }),
+            options = frameLabels.values.toList(),
+            isLoading = false,
+            onExpanded = {},
+            onOptionSelected = { label -> settings.focusBracketFrames.value = frameLabels.entries.first { it.value == label }.key },
+        )
+        if (bracketFrames > 1) {
+            val rangeLabels = FocusBracketRange.entries.associateWith { stringResource(it.labelRes) }
+            DropdownSettingItem(
+                title = stringResource(R.string.extras_focus_bracket_range),
+                value = rangeLabels.getValue(bracketRange),
+                options = rangeLabels.values.toList(),
+                isLoading = false,
+                onExpanded = {},
+                onOptionSelected = { label -> settings.focusBracketRange.value = rangeLabels.entries.first { it.value == label }.key },
             )
         }
 

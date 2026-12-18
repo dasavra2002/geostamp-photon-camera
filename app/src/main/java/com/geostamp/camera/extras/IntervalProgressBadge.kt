@@ -1,5 +1,6 @@
 package com.geostamp.camera.extras
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -25,7 +26,12 @@ import com.hinnka.mycamera.R
 
 /** "Interval 3 / 10" pill on the viewfinder; tapping it stops the run. */
 @Composable
-fun IntervalProgressBadge(progress: IntervalProgress, onStop: () -> Unit, modifier: Modifier = Modifier) {
+fun IntervalProgressBadge(
+    progress: IntervalProgress,
+    onStop: () -> Unit,
+    modifier: Modifier = Modifier,
+    @StringRes textRes: Int = R.string.extras_interval_progress,
+) {
     Surface(
         color = Color.Black.copy(alpha = 0.7f),
         shape = RoundedCornerShape(16.dp),
@@ -45,7 +51,7 @@ fun IntervalProgressBadge(progress: IntervalProgress, onStop: () -> Unit, modifi
                 modifier = Modifier.size(16.dp),
             )
             Text(
-                text = stringResource(R.string.extras_interval_progress, progress.taken, progress.total),
+                text = stringResource(textRes, progress.taken, progress.total),
                 color = Color.White,
                 fontSize = 13.sp,
             )

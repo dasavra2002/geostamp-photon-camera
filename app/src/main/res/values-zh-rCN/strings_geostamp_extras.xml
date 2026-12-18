@@ -55,4 +55,11 @@
     <string name="extras_time_lapse_every">每 %1$s 一帧</string>
     <string name="extras_time_lapse_fraction">每 %1$.1f 秒一帧</string>
     <string name="extras_time_lapse_badge">延时 %1$s</string>
+
+    <string name="extras_focus_bracket">对焦包围</string>
+    <string name="extras_focus_bracket_description">按下快门后在不同对焦距离连续拍摄一组照片，便于之后进行景深合成。请先对焦到主体。再次按下快门即可停止。</string>
+    <string name="extras_focus_bracket_range">对焦范围</string>
+    <string name="extras_focus_bracket_around">主体前后</string>
+    <string name="extras_focus_bracket_to_infinity">主体到无穷远</string>
+    <string name="extras_focus_bracket_progress">对焦包围 %1$d / %2$d</string>
 </resources>

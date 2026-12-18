@@ -21,6 +21,12 @@ enum class FrameGuide(val ratio: Float, @StringRes val labelRes: Int) {
     R_9_16(9f / 16f, R.string.extras_frame_guide_9_16);
 }
 
+/** Which way a focus bracket run steps the lens from the focused subject. */
+enum class FocusBracketRange(@StringRes val labelRes: Int) {
+    AROUND_SUBJECT(R.string.extras_focus_bracket_around),
+    TO_INFINITY(R.string.extras_focus_bracket_to_infinity),
+}
+
 /** Where the ghost overlay image comes from. */
 enum class GhostSource(@StringRes val labelRes: Int) {
     LAST_PHOTO(R.string.extras_ghost_source_last),
@@ -52,6 +58,9 @@ class ExtrasSettings private constructor(context: Context) {
     val intervalCount = IntSetting("interval_count", 0, INTERVAL_COUNT_RANGE)
     val intervalSeconds = IntSetting("interval_seconds", 5, INTERVAL_SECONDS_RANGE)
     val autoLevel = BoolSetting("auto_level", false)
+    /** Photos per focus bracket run; 0 or 1 turns focus bracketing off. */
+    val focusBracketFrames = IntSetting("focus_bracket_frames", 0, FOCUS_BRACKET_RANGE)
+    val focusBracketRange = EnumSetting("focus_bracket_range", FocusBracketRange.AROUND_SUBJECT, FocusBracketRange.entries)
 
     // Hands-free shutter
     val clapShutter = BoolSetting("clap_shutter", false)
@@ -122,6 +131,7 @@ class ExtrasSettings private constructor(context: Context) {
         val INTERVAL_SECONDS_RANGE = 1..3600
         val CLAP_SENSITIVITY_RANGE = 10..100
         val TIME_LAPSE_RANGE_MS = 0..600_000
+        val FOCUS_BRACKET_RANGE = 0..50
 
         @Volatile
         private var instance: ExtrasSettings? = null

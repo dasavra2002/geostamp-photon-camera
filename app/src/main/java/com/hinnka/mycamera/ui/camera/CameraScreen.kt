@@ -282,6 +282,7 @@ fun CameraScreen(
     val zebraEnabled by extrasSettings.zebraEnabled.flow.collectAsState()
     val zebraThresholdPercent by extrasSettings.zebraThresholdPercent.flow.collectAsState()
     val intervalProgress by viewModel.intervalShooter.progress.collectAsState()
+    val focusBracketProgress by viewModel.focusBracketShooter.progress.collectAsState()
     val focusMagnifierEnabled by preferenceValue { it.focusMagnifierEnabled }
     val eyeFocusEnabled by preferenceValue { it.eyeFocusEnabled }
     val keepScreenOn by preferenceValue { it.keepScreenOn }
@@ -1780,6 +1781,18 @@ fun CameraScreen(
                         // GeoStamp: time-lapse indicator in video mode.
                         if (state.captureMode == CaptureMode.VIDEO) {
                             TimeLapseBadge(
+                                modifier = Modifier
+                                    .padding(top = overlayTopPadding + 48.dp)
+                                    .align(Alignment.TopCenter)
+                            )
+                        }
+
+                        // GeoStamp: focus bracket progress (tap to stop).
+                        focusBracketProgress?.let { progress ->
+                            IntervalProgressBadge(
+                                progress = progress,
+                                onStop = { viewModel.focusBracketShooter.stop() },
+                                textRes = com.hinnka.mycamera.R.string.extras_focus_bracket_progress,
                                 modifier = Modifier
                                     .padding(top = overlayTopPadding + 48.dp)
                                     .align(Alignment.TopCenter)

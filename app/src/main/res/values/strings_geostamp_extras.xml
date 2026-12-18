@@ -68,4 +68,11 @@
     <string name="extras_time_lapse_every">1 frame every %1$s</string>
     <string name="extras_time_lapse_fraction">1 frame every %1$.1f s</string>
     <string name="extras_time_lapse_badge">Time-lapse %1$s</string>
+
+    <string name="extras_focus_bracket">Focus bracketing</string>
+    <string name="extras_focus_bracket_description">The shutter takes a series of photos while stepping the focus, for focus stacking later. Focus on the subject first. Press the shutter again to stop.</string>
+    <string name="extras_focus_bracket_range">Focus range</string>
+    <string name="extras_focus_bracket_around">Around the subject</string>
+    <string name="extras_focus_bracket_to_infinity">Subject to infinity</string>
+    <string name="extras_focus_bracket_progress">Focus bracket %1$d / %2$d</string>
 </resources>

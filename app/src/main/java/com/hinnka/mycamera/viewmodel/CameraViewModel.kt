@@ -24,6 +24,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.geostamp.camera.extras.AutoLevel
 import com.geostamp.camera.extras.ExtrasSettings
+import com.geostamp.camera.extras.FocusBracketShooter
+import com.geostamp.camera.extras.FocusState
 import com.geostamp.camera.extras.IntervalShooter
 import com.geostamp.camera.photon.GeoStamp
 import com.hinnka.mycamera.camera.*
@@ -757,6 +759,22 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         canShoot = { state.value.captureMode.isPhoto },
         shoot = { capture() },
         setCountdown = { cameraController.setCountdownValue(it) },
+    )
+
+    // GeoStamp extras: focus bracketing steps the lens between shots of the normal shutter path.
+    val focusBracketShooter = FocusBracketShooter(
+        scope = viewModelScope,
+        settings = extrasSettings,
+        isBusy = { state.value.isCapturing },
+        canShoot = { state.value.captureMode.isPhoto },
+        currentFocus = { FocusState(state.value.isAutoFocus, state.value.focusDistance) },
+        minimumFocusDiopters = { state.value.minimumFocusDistance },
+        setManualFocus = { cameraController.setAutoFocus(false); cameraController.setFocusDistance(it) },
+        restoreFocus = { before ->
+            cameraController.setFocusDistance(before.distanceDiopters)
+            cameraController.setAutoFocus(before.isAutoFocus)
+        },
+        shoot = { capture() },
     )
 
     val state: StateFlow<CameraState> = cameraController.state
@@ -3436,7 +3454,9 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         // GeoStamp: with interval shooting on, the shutter starts or stops a run.
-        if (intervalShooter.onShutter(state.value.timerSeconds)) return
+        if (!focusBracketShooter.isFiring && intervalShooter.onShutter(state.value.timerSeconds)) return
+        // GeoStamp: with focus bracketing on, the shutter starts or stops a bracket run.
+        if (!intervalShooter.isFiring && focusBracketShooter.onShutter()) return
 
         startupPrewarmJob?.takeIf { it.isActive }?.let { job ->
             PLog.d(TAG, "Canceling idle capture prewarm for shutter priority")
@@ -3449,7 +3469,7 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         applyCaptureLocation()
 
         // Interval shots skip the self-timer; it ran once before the first shot.
-        val timerSeconds = if (intervalShooter.isFiring) 0 else state.value.timerSeconds
+        val timerSeconds = if (intervalShooter.isFiring || focusBracketShooter.isFiring) 0 else state.value.timerSeconds
 
         // 检查 VIP 权限
         val currentLut = getLutInfo(currentLutLook.value.id)
@@ -4734,6 +4754,7 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
             } else {
                 AutoLevel.stop()
                 intervalShooter.stop()
+                focusBracketShooter.stop()
             }
         }
         locationTrackingForeground = foreground
@@ -6825,6 +6846,7 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
             AutoLevel.stop()
         }
         intervalShooter.stop()
+        focusBracketShooter.stop()
         cameraController.release()
         contentRepository.lutManager.clearCache()
         contentRepository.frameManager.clearCache()
