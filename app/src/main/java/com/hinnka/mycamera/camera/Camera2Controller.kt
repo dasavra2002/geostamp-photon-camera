@@ -2025,9 +2025,9 @@ class Camera2Controller(private val context: Context) {
             val repeating = buildStillFlashPreviewRequest(device, pending, isTrigger = false)
             if (phase != StillFlashPhase.APPLYING_SESSION) {
                 val trigger = buildStillFlashPreviewRequest(device, pending, isTrigger = true)
-                pending.triggerSequenceId = session.capture(trigger, previewCallback, handler)
+                pending.triggerSequenceId = session.captureCompat(trigger, previewCallback, handler)
             }
-            pending.repeatingSequenceId = session.setRepeatingRequest(repeating, previewCallback, handler)
+            pending.repeatingSequenceId = session.setRepeatingRequestCompat(repeating, previewCallback, handler)
             val timeout = Runnable {
                 if (stillFlashPrecapture === pending && pending.phase == phase) {
                     onStillFlashPhaseTimeout(pending, "time limit")
@@ -2197,7 +2197,7 @@ class Camera2Controller(private val context: Context) {
             }.build()
 
             multiFrameTorchWarmupPrecaptureSubmitted = true
-            session.capture(triggerRequest, previewCallback, handler)
+            session.captureCompat(triggerRequest, previewCallback, handler)
             PLog.d(
                 TAG,
                 "Multi-frame torch precapture submitted: generation=$generation, " +
@@ -2338,7 +2338,7 @@ class Camera2Controller(private val context: Context) {
             val torchRequest = torchRequestBuilder.build()
 
             previewModifiedForCapture = true
-            session.setRepeatingRequest(torchRequest, previewCallback, handler)
+            session.setRepeatingRequestCompat(torchRequest, previewCallback, handler)
             multiFrameTorchWarmupNeedsAePrecapture = usesCameraAutoExposure(_state.value) &&
                 torchRequest.get(CaptureRequest.CONTROL_AE_MODE) != CaptureRequest.CONTROL_AE_MODE_OFF &&
                 isAePrecaptureSupported()
@@ -2993,7 +2993,7 @@ class Camera2Controller(private val context: Context) {
             characteristics = resolvedCharacteristics,
             requestedConfig = requestedConfig,
             algorithmicStabilizationSupported = cameraSupported && !runtimeUnavailable,
-        )
+        ).let { slowMotion.adjust(it, resolvedCharacteristics) }
         val enhancedFallbackMode = if (
             requestedConfig.stabilizationMode == VideoStabilizationMode.ENHANCED &&
             snapshot.config.stabilizationMode != VideoStabilizationMode.ENHANCED
@@ -4847,7 +4847,7 @@ class Camera2Controller(private val context: Context) {
         clearUnavailableMeteringPoint()
         refreshUnavailableEyeMetering()
         val request = buildRawMeteredRequest(builder, yuvCutover)
-        session.setRepeatingRequest(request, previewCallback, cameraHandler)
+        session.setRepeatingRequestCompat(request, previewCallback, cameraHandler)
         if (rawPreviewReader != null) {
             rawZslRepeatingRequest = request
             rawZslCameraId = null
@@ -5872,6 +5872,10 @@ class Camera2Controller(private val context: Context) {
     }
 
     private fun applyVideoFpsRange(builder: CaptureRequest.Builder, targetFps: Int) {
+        if (isSlowMotionActive()) {
+            builder.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, Range(slowMotion.activeFps, slowMotion.activeFps))
+            return
+        }
         val characteristics = getActiveOpenCameraCharacteristics() ?: return
         val availableRanges =
             characteristics.readMetadataOrNull(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES) ?: return
@@ -8505,6 +8509,7 @@ class Camera2Controller(private val context: Context) {
                 "monitorLut=${creativeLutConfig?.title}, recordingLut=${recordingLut?.title}"
         )
         livePhotoRecorder.stopRecordingAndAwaitRelease()
+        videoRecorder.slowMotionCaptureFps = if (isSlowMotionActive()) slowMotion.activeFps else 0
         val started = videoRecorder.startRecording(
             size = outputSize,
             cameraInputSize = cameraInputSize,
@@ -8566,7 +8571,42 @@ class Camera2Controller(private val context: Context) {
         oppoSuperStabilizationEnabled && DeviceUtil.isOppo &&
             _state.value.videoConfig.effectiveInputMode.allowsOppoSuperStabilization()
 
+    // GeoStamp extras: slow motion records through a constrained high-speed session.
+    private val slowMotion = com.geostamp.camera.extras.SlowMotion(context)
+
+    /** True while video mode is set up for high-speed capture at [SlowMotion.activeFps]. */
+    private fun isSlowMotionActive(): Boolean {
+        val state = _state.value
+        return state.captureMode == CaptureMode.VIDEO &&
+            slowMotion.activeFps > 0 &&
+            state.videoConfig.effectiveInputMode == VideoInputMode.OES &&
+            !shouldUseVideoEnhancedStabilization() &&
+            state.currentPreviewSize == slowMotion.activeSize
+    }
+
+    /** High-speed sessions only take request lists from createHighSpeedRequestList. */
+    private fun CameraCaptureSession.setRepeatingRequestCompat(
+        request: CaptureRequest,
+        callback: CameraCaptureSession.CaptureCallback?,
+        handler: Handler?,
+    ): Int = if (this is CameraConstrainedHighSpeedCaptureSession) {
+        setRepeatingBurst(createHighSpeedRequestList(request), callback, handler)
+    } else {
+        setRepeatingRequest(request, callback, handler)
+    }
+
+    private fun CameraCaptureSession.captureCompat(
+        request: CaptureRequest,
+        callback: CameraCaptureSession.CaptureCallback?,
+        handler: Handler?,
+    ): Int = if (this is CameraConstrainedHighSpeedCaptureSession) {
+        captureBurst(createHighSpeedRequestList(request), callback, handler)
+    } else {
+        capture(request, callback, handler)
+    }
+
     private fun resolveVideoSessionOperatingMode(): Int {
+        if (isSlowMotionActive()) return SessionConfiguration.SESSION_HIGH_SPEED
         if (!isOppoSuperStabilizationActive()) {
             return SessionConfiguration.SESSION_REGULAR
         }
@@ -8695,7 +8735,7 @@ class Camera2Controller(private val context: Context) {
                 if (includeVideoSurface) videoTarget?.let(::addTarget)
                 applyBaseCameraSettings(this, isCapture = false)
             }
-            session.setRepeatingRequest(builder.build(), previewCallback, cameraHandler)
+            session.setRepeatingRequestCompat(builder.build(), previewCallback, cameraHandler)
             previewRequestBuilder = builder
             defaultPreviewAperture = defaultAperture
             true
@@ -8878,7 +8918,7 @@ class Camera2Controller(private val context: Context) {
         try {
             builder.set(CaptureRequest.CONTROL_AF_MODE, afMode)
             builder.set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_START)
-            session.capture(buildRawMeteredRequest(builder), previewCallback, cameraHandler)
+            session.captureCompat(buildRawMeteredRequest(builder), previewCallback, cameraHandler)
             submitted = true
         } catch (e: Exception) {
             PLog.e(TAG, "Failed to submit one-shot AF trigger for $reason", e)
@@ -10058,7 +10098,7 @@ class Camera2Controller(private val context: Context) {
                 // The preview builder also targets the stabilization ImageReader. Keep this one-shot
                 // AF/AE reset request on the normal preview callback so its YUV image has matching
                 // CaptureResult metadata; otherwise the stabilizer must emit an identity-pose frame.
-                session.capture(buildRawMeteredRequest(builder), previewCallback, cameraHandler)
+                session.captureCompat(buildRawMeteredRequest(builder), previewCallback, cameraHandler)
             }
 
             clearCaptureFocusState("capture sequence finished")

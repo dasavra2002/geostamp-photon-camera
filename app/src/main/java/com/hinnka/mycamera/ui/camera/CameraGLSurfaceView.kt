@@ -338,6 +338,12 @@ class CameraGLSurfaceView @JvmOverloads constructor(
         updatePreviewSetting(renderer.focusPeakingEnabled != enabled) { renderer.focusPeakingEnabled = enabled }
     }
 
+    /** GeoStamp: zebra threshold as luma 0..1, or null to turn zebra stripes off. */
+    fun setZebraThreshold(threshold: Float?) {
+        val value = threshold ?: -1f
+        updatePreviewSetting(renderer.zebraThreshold != value) { renderer.zebraThreshold = value }
+    }
+
     fun setFocusMagnifierTopInset(topInsetPx: Int?) {
         if (currentFocusMagnifierTopInset == topInsetPx) return
         currentFocusMagnifierTopInset = topInsetPx

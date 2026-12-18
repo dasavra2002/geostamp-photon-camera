@@ -19,6 +19,11 @@ import kotlin.math.abs
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.layout.offset
 import com.geostamp.camera.photon.GeoStampCameraOverlay
+import com.geostamp.camera.extras.ExtrasSettings
+import com.geostamp.camera.extras.HandsFreeShutterEffect
+import com.geostamp.camera.extras.IntervalProgressBadge
+import com.geostamp.camera.extras.TimeLapseBadge
+import com.geostamp.camera.extras.ViewfinderExtrasOverlay
 import com.hinnka.mycamera.ui.prefs.rememberUserPreferencesRepository
 import com.hinnka.mycamera.data.UserPreferences
 import com.hinnka.mycamera.ui.prefs.rememberPreference
@@ -272,6 +277,12 @@ fun CameraScreen(
     val latestPhoto = galleryViewModel?.latestPhoto?.collectAsState()?.value
     var showLevelIndicator by rememberPreference(UserPreferences::showLevelIndicator)
     val focusPeakingEnabled by preferenceValue { it.focusPeakingEnabled }
+    // GeoStamp extras: zebra stripes, interval shooting and hands-free shutter.
+    val extrasSettings = remember(context) { ExtrasSettings.get(context) }
+    val zebraEnabled by extrasSettings.zebraEnabled.flow.collectAsState()
+    val zebraThresholdPercent by extrasSettings.zebraThresholdPercent.flow.collectAsState()
+    val intervalProgress by viewModel.intervalShooter.progress.collectAsState()
+    val focusBracketProgress by viewModel.focusBracketShooter.progress.collectAsState()
     val focusMagnifierEnabled by preferenceValue { it.focusMagnifierEnabled }
     val eyeFocusEnabled by preferenceValue { it.eyeFocusEnabled }
     val keepScreenOn by preferenceValue { it.keepScreenOn }
@@ -869,7 +880,14 @@ fun CameraScreen(
         }
     }
 
-    val shouldKeepScreenOn = keepScreenOn || state.videoRecordingState.isRecording
+    val shouldKeepScreenOn = keepScreenOn || state.videoRecordingState.isRecording ||
+        intervalProgress != null
+
+    // GeoStamp: clap and voice shutter, in photo mode only (video uses the microphone).
+    HandsFreeShutterEffect(
+        active = state.captureMode.isPhoto,
+        onShutter = { viewModel.capture() }
+    )
 
     DisposableEffect(activity, shouldKeepScreenOn) {
         if (shouldKeepScreenOn) {
@@ -1572,6 +1590,7 @@ fun CameraScreen(
                             isEyeFocusBusy = viewModel.isEyeFocusBusy,
                             isAutoFocus = state.isAutoFocus,
                             focusPeakingEnabled = focusPeakingEnabled && !state.isHyperfocalFocusEnabled,
+                            zebraThreshold = if (zebraEnabled) zebraThresholdPercent / 100f else null,
                             focusMagnifierTopInset = overlayTopPadding.takeIf { showFocusMagnifier },
                             stabilizationCoordinator = viewModel.realtimeStabilizationCoordinator,
                             previewYuvChannel = viewModel.previewYuvChannel,
@@ -1673,6 +1692,14 @@ fun CameraScreen(
                             )
                         }
 
+                        // GeoStamp: ghost image and frame guide.
+                        ViewfinderExtrasOverlay(
+                            previewAspectRatio = previewAspectRatio,
+                            latestPhotoUri = latestPhoto?.takeIf { it.isImage }?.uri,
+                            latestPhotoThumbnailUri = latestPhoto?.takeIf { it.isImage }?.thumbnailUri,
+                            modifier = Modifier.fillMaxSize()
+                        )
+
                         // 水平仪覆盖
                         if (showLevelIndicator) {
                             LevelIndicatorOverlay(
@@ -1750,6 +1777,38 @@ fun CameraScreen(
                             switchingCameras = geoStampSwitching,
                             onShootAllCameras = { viewModel.geoStampShootAllCameras() },
                         )
+
+                        // GeoStamp: time-lapse indicator in video mode.
+                        if (state.captureMode == CaptureMode.VIDEO) {
+                            TimeLapseBadge(
+                                modifier = Modifier
+                                    .padding(top = overlayTopPadding + 48.dp)
+                                    .align(Alignment.TopCenter)
+                            )
+                        }
+
+                        // GeoStamp: focus bracket progress (tap to stop).
+                        focusBracketProgress?.let { progress ->
+                            IntervalProgressBadge(
+                                progress = progress,
+                                onStop = { viewModel.focusBracketShooter.stop() },
+                                textRes = com.hinnka.mycamera.R.string.extras_focus_bracket_progress,
+                                modifier = Modifier
+                                    .padding(top = overlayTopPadding + 48.dp)
+                                    .align(Alignment.TopCenter)
+                            )
+                        }
+
+                        // GeoStamp: interval run progress (tap to stop).
+                        intervalProgress?.let { progress ->
+                            IntervalProgressBadge(
+                                progress = progress,
+                                onStop = { viewModel.intervalShooter.stop() },
+                                modifier = Modifier
+                                    .padding(top = overlayTopPadding + 48.dp)
+                                    .align(Alignment.TopCenter)
+                            )
+                        }
 
                         // 倒计时覆盖
                         if (state.countdownValue > 0) {

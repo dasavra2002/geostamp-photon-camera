@@ -22,6 +22,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.geostamp.camera.extras.AutoLevel
+import com.geostamp.camera.extras.ExtrasSettings
+import com.geostamp.camera.extras.FocusBracketShooter
+import com.geostamp.camera.extras.FocusState
+import com.geostamp.camera.extras.IntervalShooter
 import com.geostamp.camera.photon.GeoStamp
 import com.hinnka.mycamera.camera.*
 import com.hinnka.mycamera.data.ContentRepository
@@ -745,7 +750,45 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
     private val locationManager = LocationManager(application)
     private var locationTrackingForeground = false
 
+    // GeoStamp extras: interval shooting (the timer's countdown shows the wait between shots).
+    private val extrasSettings = ExtrasSettings.get(application)
+    val intervalShooter = IntervalShooter(
+        scope = viewModelScope,
+        settings = extrasSettings,
+        isBusy = { state.value.isCapturing },
+        canShoot = { state.value.captureMode.isPhoto },
+        shoot = { capture() },
+        setCountdown = { cameraController.setCountdownValue(it) },
+    )
+
+    // GeoStamp extras: focus bracketing steps the lens between shots of the normal shutter path.
+    val focusBracketShooter = FocusBracketShooter(
+        scope = viewModelScope,
+        settings = extrasSettings,
+        isBusy = { state.value.isCapturing },
+        canShoot = { state.value.captureMode.isPhoto },
+        currentFocus = { FocusState(state.value.isAutoFocus, state.value.focusDistance) },
+        minimumFocusDiopters = { state.value.minimumFocusDistance },
+        setManualFocus = { cameraController.setAutoFocus(false); cameraController.setFocusDistance(it) },
+        restoreFocus = { before ->
+            cameraController.setFocusDistance(before.distanceDiopters)
+            cameraController.setAutoFocus(before.isAutoFocus)
+        },
+        shoot = { capture() },
+    )
+
     val state: StateFlow<CameraState> = cameraController.state
+
+    init {
+        // GeoStamp extras: slow motion changes the camera session, so reopen like a resolution change.
+        viewModelScope.launch {
+            extrasSettings.slowMotionFps.flow.drop(1).collect {
+                if (state.value.captureMode == CaptureMode.VIDEO && !state.value.videoRecordingState.isRecording) {
+                    reopenCamera()
+                }
+            }
+        }
+    }
     val photoCaptureCapabilities = cameraController.photoCaptureCapabilities
     val livePhotoRecorder get() = cameraController.livePhotoRecorder
     val realtimeStabilizationCoordinator get() = cameraController.realtimeStabilizationCoordinator
@@ -3421,6 +3464,11 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
             return
         }
 
+        // GeoStamp: with interval shooting on, the shutter starts or stops a run.
+        if (!focusBracketShooter.isFiring && intervalShooter.onShutter(state.value.timerSeconds)) return
+        // GeoStamp: with focus bracketing on, the shutter starts or stops a bracket run.
+        if (!intervalShooter.isFiring && focusBracketShooter.onShutter()) return
+
         startupPrewarmJob?.takeIf { it.isActive }?.let { job ->
             PLog.d(TAG, "Canceling idle capture prewarm for shutter priority")
             job.cancel()
@@ -3431,7 +3479,8 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
 
         applyCaptureLocation()
 
-        val timerSeconds = state.value.timerSeconds
+        // Interval shots skip the self-timer; it ran once before the first shot.
+        val timerSeconds = if (intervalShooter.isFiring || focusBracketShooter.isFiring) 0 else state.value.timerSeconds
 
         // 检查 VIP 权限
         val currentLut = getLutInfo(currentLutLook.value.id)
@@ -3503,6 +3552,13 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                 photoId = snapshot.photoId,
                 lensLabel = geoStampLensLabel(captureState),
                 isFrontCamera = snapshot.lensFacing == CameraCharacteristics.LENS_FACING_FRONT,
+            )
+            // GeoStamp: auto-level notes the camera's tilt at the shutter.
+            AutoLevel.record(
+                getApplication<Application>(),
+                snapshot.photoId,
+                frontUnmirrored = snapshot.lensFacing == CameraCharacteristics.LENS_FACING_FRONT &&
+                    !snapshot.preferences.mirrorFrontCamera,
             )
         }
     }
@@ -4704,6 +4760,13 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
     fun setLocationTrackingForeground(foreground: Boolean) {
         if (foreground != locationTrackingForeground) {
             if (foreground) GeoStamp.start() else GeoStamp.stop()
+            if (foreground) {
+                AutoLevel.start(getApplication<Application>())
+            } else {
+                AutoLevel.stop()
+                intervalShooter.stop()
+                focusBracketShooter.stop()
+            }
         }
         locationTrackingForeground = foreground
         applyLocationTracking(userPreferencesRepository.current.saveLocation)
@@ -5229,6 +5292,13 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
      * 处理音量键按下
      * @return 是否消费了该事件
      */
+    /** GeoStamp: a Bluetooth remote or headset button pressed the shutter. */
+    fun handleRemoteShutterKey(): Boolean {
+        if (!state.value.isPreviewActive) return false
+        capture()
+        return true
+    }
+
     fun handleVolumeKey(isUp: Boolean): Boolean {
         val action = userPreferencesRepository.current.volumeKeyAction
         if (action == VolumeKeyAction.NONE) return false
@@ -6784,7 +6854,10 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         if (locationTrackingForeground) {
             locationTrackingForeground = false
             GeoStamp.stop()
+            AutoLevel.stop()
         }
+        intervalShooter.stop()
+        focusBracketShooter.stop()
         cameraController.release()
         contentRepository.lutManager.clearCache()
         contentRepository.frameManager.clearCache()

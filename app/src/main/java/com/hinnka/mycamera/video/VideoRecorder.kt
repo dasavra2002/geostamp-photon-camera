@@ -178,6 +178,13 @@ class VideoRecorder(
     private var muxerStarted = false
     @Volatile
     private var audioEnabled = true
+    /** GeoStamp time-lapse for the current recording, or null for normal video. */
+    private var timeLapseClock: com.geostamp.camera.extras.TimeLapseClock? = null
+    private var slowMotionClock: com.geostamp.camera.extras.SlowMotionClock? = null
+
+    /** Camera frame rate of a slow-motion recording (set before [startRecording]); 0 for normal video. */
+    @Volatile
+    var slowMotionCaptureFps: Int = 0
     private var pendingVideoSamples = mutableListOf<EncodedSample>()
     private var pendingAudioSamples = mutableListOf<EncodedSample>()
     private var videoFormat: MediaFormat? = null
@@ -262,6 +269,11 @@ class VideoRecorder(
         // 片门全开使用最大相机输入尺寸，设备横竖屏差异通过容器 rotation metadata 表达。
         requestedSize = requestedOutputSize
         requestedFps = fps
+        slowMotionClock = slowMotionCaptureFps.takeIf { it > fps }
+            ?.let { com.geostamp.camera.extras.SlowMotionClock(it, fps) }
+        timeLapseClock = com.geostamp.camera.extras.VideoExtras.timeLapseIntervalNs(context)
+            .takeIf { it > 0L && slowMotionClock == null }
+            ?.let { com.geostamp.camera.extras.TimeLapseClock(it, fps) }
         requestedBitrateMbps = bitrateMbps
         requestedCodecMime = codecMime
         requestedColorConfig = colorConfig
@@ -296,7 +308,8 @@ class VideoRecorder(
                 initializeRealtimeRenderer(isFrameOpticallyInverted)
             }
             createMuxer()
-            audioEnabled = initAudioEncoder(startLoop = false)
+            // Time-lapse and slow motion have no sound: the audio would not match the picture's speed.
+            audioEnabled = timeLapseClock == null && slowMotionClock == null && initAudioEncoder(startLoop = false)
             startVideoDrain()
         } catch (e: Exception) {
             PLog.e(TAG, "Failed to prepare video recording before start", e)
@@ -499,6 +512,10 @@ class VideoRecorder(
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
                 setInteger(MediaFormat.KEY_BIT_RATE, videoBitrate)
                 setInteger(MediaFormat.KEY_FRAME_RATE, requestedFps)
+                if (slowMotionCaptureFps > requestedFps) {
+                    // The encoder must keep up with the camera, not the playback rate.
+                    setInteger(MediaFormat.KEY_OPERATING_RATE, slowMotionCaptureFps)
+                }
                 setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, I_FRAME_INTERVAL)
                 setInteger(MediaFormat.KEY_PRIORITY, 0)
                 setInteger(MediaFormat.KEY_BITRATE_MODE, bitrateMode)
@@ -734,6 +751,8 @@ class VideoRecorder(
         muxer = MediaMuxer(output.descriptor.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4).apply {
             setOrientationHint(requestedOrientationHintDegrees)
             colorMetadataTrackIndex = VideoColorMetadata.addTrack(this)
+            // GeoStamp: GPS position in the video file.
+            com.geostamp.camera.extras.VideoExtras.applyLocation(context, this)
         }
     }
 
@@ -1161,6 +1180,13 @@ class VideoRecorder(
         return activeAudioConfig.channelCount * AUDIO_BYTES_PER_SAMPLE
     }
 
+    /** Camera timestamp to encoder time; a time-lapse keeps only some frames (0 drops one), slow motion stretches time. */
+    private fun mapRecordingPresentationTimeNs(cameraTimestampNs: Long): Long {
+        val boottimeNs = mapCameraTimestampToBoottimeNs(cameraTimestampNs)
+        slowMotionClock?.let { return it.map(boottimeNs) }
+        return timeLapseClock?.map(boottimeNs) ?: boottimeNs
+    }
+
     private fun mapCameraTimestampToBoottimeNs(cameraTimestampNs: Long): Long {
         if (!cameraTimestampCalibrated) {
             val nowBoottimeNs = SystemClock.elapsedRealtimeNanos()
@@ -1251,7 +1277,7 @@ class VideoRecorder(
                 }
                 val presentationTimeNs = yuvFrame.use { frame ->
                     videoRenderer.renderLatestFrame(
-                        mapPresentationTimeNs = ::mapCameraTimestampToBoottimeNs,
+                        mapPresentationTimeNs = ::mapRecordingPresentationTimeNs,
                         yuvImage = frame?.image,
                         onSnapshot = snapshotCallback,
                     )

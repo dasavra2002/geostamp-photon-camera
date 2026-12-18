@@ -85,6 +85,7 @@ fun CameraPreviewGL(
     onGLSurfaceViewReady: ((CameraGLSurfaceView) -> Unit)? = null,
     isAutoFocus: Boolean = true,
     focusPeakingEnabled: Boolean = true,
+    zebraThreshold: Float? = null,
     focusMagnifierTopInset: Dp? = null,
     stabilizationCoordinator: RealtimeStabilizationCoordinator? = null,
     previewYuvChannel: PreviewYuvFrameChannel? = null,
@@ -340,6 +341,7 @@ fun CameraPreviewGL(
                         glSurfaceView.setVideoLogProfile(videoLogProfile)
                         glSurfaceView.setAutoFocus(isAutoFocus)
                         glSurfaceView.setFocusPeakingEnabled(focusPeakingEnabled)
+                        glSurfaceView.setZebraThreshold(zebraThreshold)
                         glSurfaceView.setFocusMagnifierTopInset(focusMagnifierTopInsetPx)
                         glSurfaceView.setEyeFocusBusy(isEyeFocusBusy)
                     },
