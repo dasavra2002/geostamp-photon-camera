@@ -265,6 +265,7 @@ fun CameraScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by viewModel.state.collectAsState()
+    val geoStampSwitching by viewModel.geoStampSwitching.collectAsState()
     val isCameraInitialized by viewModel.isInitialized.collectAsState()
     // The lock-screen camera has no access to gallery history or profile management.
     val isSecureCamera = galleryViewModel == null
@@ -1734,20 +1735,21 @@ fun CameraScreen(
                         }
 
                         // GeoStamp: live stamp preview, GPS pill with tools, geofence banner.
-                        if (state.captureMode.isPhoto) {
-                            GeoStampCameraOverlay(
-                                topPadding = overlayTopPadding,
-                                previewModifier = Modifier
-                                    .fillMaxSize()
-                                    .autoRotate(matchParentSize = true),
-                                isFrontCamera = state.getCurrentCameraInfo()?.lensType == LensType.FRONT,
-                                onSwitchCamera = { viewModel.switchCamera() },
-                                grabFrame = { onFrame ->
-                                    val view = viewModel.glSurfaceView
-                                    if (view == null) onFrame(null) else view.captureNextPreviewFrame(1600, onFrame)
-                                },
-                            )
-                        }
+                        GeoStampCameraOverlay(
+                            topPadding = overlayTopPadding,
+                            previewModifier = Modifier
+                                .fillMaxSize()
+                                .autoRotate(matchParentSize = true),
+                            isFrontCamera = state.getCurrentCameraInfo()?.lensType == LensType.FRONT,
+                            onSwitchCamera = { viewModel.switchCamera() },
+                            grabFrame = { onFrame ->
+                                val view = viewModel.glSurfaceView
+                                if (view == null) onFrame(null) else view.captureNextPreviewFrame(1600, onFrame)
+                            },
+                            isVideo = !state.captureMode.isPhoto,
+                            switchingCameras = geoStampSwitching,
+                            onShootAllCameras = { viewModel.geoStampShootAllCameras() },
+                        )
 
                         // 倒计时覆盖
                         if (state.countdownValue > 0) {

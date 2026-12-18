@@ -688,6 +688,13 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         private const val HDR_BRACKET_ZERO_INDEX = 0
         private const val HDR_BRACKET_LOW_INDEX = 2
         private const val FIRST_PREVIEW_PREWARM_GRACE_MS = 1_000L
+        private const val GEOSTAMP_SWITCH_TIMEOUT_MS = 6_000L
+        private const val GEOSTAMP_FRAME_TIMEOUT_MS = 2_000L
+        private const val GEOSTAMP_ACCEPT_TIMEOUT_MS = 3_000L
+        private const val GEOSTAMP_CAPTURE_TIMEOUT_MS = 20_000L
+        private const val GEOSTAMP_LENS_SETTLE_MS = 1_300L
+        private const val GEOSTAMP_SELFIE_SETTLE_MS = 600L
+        private const val GEOSTAMP_SELFIE_LONG_EDGE = 1440
         private const val MIN_PREWARM_MEMORY_CLASS_MB = 384
         private const val DEFAULT_PORTRAIT_APERTURE = 2f
         private const val EYE_FOCUS_MOVE_THRESHOLD = 0.035f
@@ -3419,16 +3426,10 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
             job.cancel()
         }
 
-        if (userPreferencesRepository.current.saveLocation) {
-            val location = locationManager.getCurrentLocation() ?: GeoStamp.currentLocation()
-            cameraController.setLocation(location?.latitude, location?.longitude)
-        } else if (GeoStamp.isReady) {
-            // GeoStamp: geotagged photos also carry their position in Photon's EXIF.
-            val location = GeoStamp.currentLocation()
-            cameraController.setLocation(location?.latitude, location?.longitude)
-        } else {
-            cameraController.setLocation(null, null)
-        }
+        // GeoStamp: an "All cameras" run or a selfie inset is switching lenses; wait for it.
+        if (geoStampSequenceJob?.isActive == true) return
+
+        applyCaptureLocation()
 
         val timerSeconds = state.value.timerSeconds
 
@@ -3452,6 +3453,19 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
             }
         } else {
             submitPhotoCapture()
+        }
+    }
+
+    private fun applyCaptureLocation() {
+        if (userPreferencesRepository.current.saveLocation) {
+            val location = locationManager.getCurrentLocation() ?: GeoStamp.currentLocation()
+            cameraController.setLocation(location?.latitude, location?.longitude)
+        } else if (GeoStamp.isReady) {
+            // GeoStamp: geotagged photos also carry their position in Photon's EXIF.
+            val location = GeoStamp.currentLocation()
+            cameraController.setLocation(location?.latitude, location?.longitude)
+        } else {
+            cameraController.setLocation(null, null)
         }
     }
 
@@ -3504,7 +3518,7 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         return String.format(Locale.US, "%s %.1fx", lens, captureState.zoomRatio)
     }
 
-    private fun submitPhotoCapture() {
+    private fun submitPhotoCapture(onAccepted: (() -> Unit)? = null) {
         val settings = snapshotCaptureSettings()
         cameraController.capture(
             cameraId = settings.cameraId,
@@ -3522,7 +3536,149 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                     cameraController.setCapturingLivePhoto(false)
                 }
             }
+            onAccepted?.invoke()
+            // GeoStamp: picture-in-picture takes the selfie for this photo next.
+            geoStampTakeSelfieInset(settings.photoId, settings.state)
         }
+    }
+
+    // ---- GeoStamp: picture-in-picture selfie and "All cameras" ----------------------------------
+
+    private var geoStampSequenceJob: Job? = null
+    private val _geoStampSwitching = MutableStateFlow(false)
+
+    /** GeoStamp is switching cameras for a selfie inset or an "All cameras" run. */
+    val geoStampSwitching: StateFlow<Boolean> = _geoStampSwitching.asStateFlow()
+
+    /**
+     * After a back-camera photo with picture-in-picture on: switches to the front camera, keeps
+     * one viewfinder frame as the selfie inset for [photoId], and switches back.
+     */
+    private fun geoStampTakeSelfieInset(photoId: String, captureState: CameraState) {
+        if (!GeoStamp.selfieInsetOn || GeoStamp.multiShotRunning) return
+        if (captureState.captureMode != CaptureMode.PHOTO) return
+        val current = captureState.getCurrentCameraInfo() ?: return
+        if (current.lensType == LensType.FRONT) return
+        val front = captureState.availableCameras.firstOrNull {
+            it.lensType == LensType.FRONT && !it.isVirtualIszLens
+        } ?: return
+        // Exports of this photo wait for the selfie from now on.
+        GeoStamp.beginSelfieInset(photoId)
+        viewModelScope.launch {
+            if (geoStampSequenceJob?.isActive == true) {
+                withContext(Dispatchers.IO) { GeoStamp.finishSelfieInset(photoId, null) }
+                return@launch
+            }
+            val originalZoom = zoomRatioByMain
+            geoStampSequenceJob = launch {
+                var selfie: Bitmap? = null
+                _geoStampSwitching.value = true
+                try {
+                    withTimeoutOrNull(GEOSTAMP_CAPTURE_TIMEOUT_MS) { state.first { !it.isCapturing } }
+                    if (geoStampSwitchAndAwait(front.cameraId)) {
+                        delay(GEOSTAMP_SELFIE_SETTLE_MS)
+                        selfie = geoStampGrabFrame()
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    PLog.e(TAG, "GeoStamp selfie inset failed", e)
+                } finally {
+                    // Not when the screen is gone: then there is no camera to switch back.
+                    val switchBack = isActive
+                    withContext(NonCancellable) {
+                        val kept = selfie
+                        withContext(Dispatchers.IO) { GeoStamp.finishSelfieInset(photoId, kept) }
+                        kept?.recycle()
+                        if (switchBack && state.value.currentCameraId != current.cameraId) {
+                            geoStampSwitchAndAwait(current.cameraId, originalZoom)
+                        }
+                        _geoStampSwitching.value = false
+                    }
+                }
+            }
+        }
+    }
+
+    /** GeoStamp "All cameras": one photo from every camera, then back to the one in use. */
+    fun geoStampShootAllCameras() {
+        val start = state.value
+        if (geoStampSequenceJob?.isActive == true || start.isCapturing || start.captureMode != CaptureMode.PHOTO) return
+        val original = start.currentCameraId
+        val cameras = start.availableCameras
+            .filter { !it.isVirtualIszLens }
+            .distinctBy { it.cameraId }
+            .sortedBy { if (it.cameraId == original) 0 else 1 }
+        if (cameras.isEmpty()) return
+        val originalZoom = zoomRatioByMain
+        val app = getApplication<Application>()
+        geoStampSequenceJob = viewModelScope.launch {
+            GeoStamp.multiShotRunning = true
+            _geoStampSwitching.value = true
+            var saved = 0
+            try {
+                for ((index, camera) in cameras.withIndex()) {
+                    GeoStamp.toast(app.getString(R.string.geostamp_all_cameras_progress, index + 1, cameras.size))
+                    if (!geoStampSwitchAndAwait(camera.cameraId)) continue
+                    // Let focus and exposure settle on the new lens.
+                    delay(GEOSTAMP_LENS_SETTLE_MS)
+                    if (geoStampCaptureAndAwait()) saved++
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                PLog.e(TAG, "GeoStamp all-cameras run failed", e)
+            } finally {
+                val switchBack = isActive
+                withContext(NonCancellable) {
+                    if (switchBack && state.value.currentCameraId != original) geoStampSwitchAndAwait(original, originalZoom)
+                    GeoStamp.multiShotRunning = false
+                    _geoStampSwitching.value = false
+                    GeoStamp.toast(app.getString(R.string.geostamp_all_cameras_done, saved, cameras.size))
+                }
+            }
+        }
+    }
+
+    /** Switches to [cameraId] and waits until its preview is on screen. */
+    private suspend fun geoStampSwitchAndAwait(cameraId: String, visibleZoom: Float? = null): Boolean {
+        val before = state.value
+        if (before.currentCameraId == cameraId && before.isPreviewActive) return true
+        val previousFrame = before.previewFirstFrameTimestampNs
+        if (visibleZoom != null) switchToLensAndSetZoomRatio(cameraId, visibleZoom) else switchToLens(cameraId)
+        val ready = withTimeoutOrNull(GEOSTAMP_SWITCH_TIMEOUT_MS) {
+            state.first {
+                it.currentCameraId == cameraId && it.isPreviewActive &&
+                    it.previewFirstFrameTimestampNs != null && it.previewFirstFrameTimestampNs != previousFrame
+            }
+        } ?: return false
+        val firstFrame = ready.previewFirstFrameTimestampNs ?: return true
+        glSurfaceView?.let { view -> withTimeoutOrNull(GEOSTAMP_FRAME_TIMEOUT_MS) { view.awaitPreviewFrame(firstFrame) } }
+        return true
+    }
+
+    /** Takes one photo now (no timer) and waits until the camera has captured it. */
+    private suspend fun geoStampCaptureAndAwait(): Boolean {
+        applyCaptureLocation()
+        val accepted = CompletableDeferred<Unit>()
+        submitPhotoCapture { accepted.complete(Unit) }
+        if (withTimeoutOrNull(GEOSTAMP_ACCEPT_TIMEOUT_MS) { accepted.await() } == null) return false
+        withTimeoutOrNull(GEOSTAMP_CAPTURE_TIMEOUT_MS) { state.first { !it.isCapturing } }
+        return true
+    }
+
+    /** The viewfinder as the photo would be framed (upright for the way the phone is held). */
+    private suspend fun geoStampGrabFrame(): Bitmap? {
+        val view = glSurfaceView ?: return null
+        val rotation = capturePreviewThumbnailRotation()
+        val frame = withTimeoutOrNull(GEOSTAMP_FRAME_TIMEOUT_MS) {
+            suspendCancellableCoroutine<Bitmap> { continuation ->
+                view.captureNextPreviewFrame(GEOSTAMP_SELFIE_LONG_EDGE) { bitmap ->
+                    if (continuation.isActive) continuation.resumeWith(Result.success(bitmap)) else bitmap.recycle()
+                }
+            }
+        } ?: return null
+        return withContext(Dispatchers.Default) { rotatePreviewBitmapForCapture(frame, rotation) }
     }
 
     private fun publishCapturedThumbnail(settings: CaptureSettingsSnapshot) {

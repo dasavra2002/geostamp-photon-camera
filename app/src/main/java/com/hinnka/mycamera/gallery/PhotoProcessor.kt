@@ -1183,7 +1183,7 @@ class PhotoProcessor(
         metadata: MediaMetadata,
         gainmapResult: GainmapResult?,
     ): HdrFrameOutput = withContext(Dispatchers.IO) {
-        if (GeoStamp.isStamped(metadata.customProperties)) {
+        if (GeoStamp.altersPixels(metadata.customProperties)) {
             // GeoStamp: stamped photos carry a signed capture proof, which is saved as XMP and
             // can't share the file with an Ultra HDR gain map, so they are plain SDR JPEGs.
             return@withContext HdrFrameOutput(applyFrame(input, metadata), null)
@@ -1345,8 +1345,12 @@ class PhotoProcessor(
         input: Bitmap,
         metadata: MediaMetadata,
     ): Bitmap {
-        val resolvedFrame = resolveFrame(input, metadata)
-        val framed = resolvedFrame?.let { frameRenderer.render(input, it.template, it.metadata) } ?: input
+        // GeoStamp: the picture-in-picture selfie and document mode change the photo itself,
+        // inside Photon's frame.
+        val base = GeoStamp.prepare(input, metadata.customProperties)
+        val resolvedFrame = resolveFrame(base, metadata)
+        val framed = resolvedFrame?.let { frameRenderer.render(base, it.template, it.metadata) } ?: base
+        if (framed !== base && base !== input && !base.isRecycled) base.recycle()
         // GeoStamp: the location stamp goes on top of Photon's frame.
         val stamped = applyGeoStamp(framed, metadata)
         if (stamped !== framed && framed !== input && !framed.isRecycled) framed.recycle()

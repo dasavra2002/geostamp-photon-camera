@@ -2120,7 +2120,7 @@ object GalleryManager {
                 }
                 // GeoStamp: stamped photos are always JPEGs, so the signed proof can go in them.
                 // Geotagged photos (stamp off) keep Photon's formats and get GeoStamp's file name.
-                val geoStamped = GeoStamp.isStamped(metadata.customProperties)
+                val geoStamped = GeoStamp.altersPixels(metadata.customProperties)
                 val geoTagged = GeoStamp.isGeotagged(metadata.customProperties)
                 val shouldPreferHeic = if (geoStamped) {
                     false

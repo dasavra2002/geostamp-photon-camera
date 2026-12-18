@@ -1710,4 +1710,14 @@
     <string name="geostamp_geofence_outside">Outside %1$s · %2$d m (limit %3$d m)</string>
     <string name="geostamp_site_pin">site pin</string>
     <string name="geostamp_stamp_preview">Stamp preview</string>
+    <string name="geostamp_tool_pip_on">Add selfie inset (picture-in-picture)</string>
+    <string name="geostamp_tool_pip_off">Stop adding selfie inset</string>
+    <string name="geostamp_tool_document_on">Document mode</string>
+    <string name="geostamp_tool_document_off">End document mode</string>
+    <string name="geostamp_tool_all_cameras">Shoot with all cameras</string>
+    <string name="geostamp_all_cameras_progress">Camera %1$d of %2$d…</string>
+    <string name="geostamp_all_cameras_done">Took %1$d photo(s) with %2$d cameras</string>
+    <string name="geostamp_switching_cameras">Switching cameras…</string>
+    <string name="geostamp_pip_on">Selfie inset on</string>
+    <string name="geostamp_document_guide">Align the document inside the frame</string>
 </resources>

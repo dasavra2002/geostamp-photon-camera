@@ -15,7 +15,7 @@ object EmbeddedGainmapReusePolicy {
                 metadata.noiseReduction == null &&
                 metadata.chromaNoiseReduction == null &&
                 metadata.frameId == null &&
-                !GeoStamp.isStamped(metadata.customProperties) &&
+                !GeoStamp.altersPixels(metadata.customProperties) &&
                 metadata.cropRegion == null &&
                 metadata.postCropRegion == null &&
                 PostEditGeometry.normalizeRotation(metadata.postRotationDegrees) == 0 &&

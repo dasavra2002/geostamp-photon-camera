@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,9 +90,13 @@ fun GeoStampCameraOverlay(
     isFrontCamera: Boolean,
     onSwitchCamera: () -> Unit,
     grabFrame: (onFrame: (Bitmap?) -> Unit) -> Unit,
+    isVideo: Boolean = false,
+    switchingCameras: Boolean = false,
+    onShootAllCameras: () -> Unit = {},
 ) {
     if (!GeoStamp.isReady) return
-    StampLivePreview(previewModifier)
+    if (!isVideo && GeoStamp.cam.documentMode) DocumentGuide(topPadding)
+    StampLivePreview(previewModifier, isVideo)
     AttendanceCameraSwitch(isFrontCamera, onSwitchCamera)
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -100,16 +105,60 @@ fun GeoStampCameraOverlay(
                 .padding(top = topPadding + 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            GpsPillWithTools(grabFrame)
+            GpsPillWithTools(grabFrame, isVideo, onShootAllCameras)
             GeofenceBanner()
+            if (switchingCameras) {
+                InfoPill(stringResource(R.string.geostamp_switching_cameras))
+            } else if (!isVideo && GeoStamp.cam.pipMode && !isFrontCamera) {
+                InfoPill(stringResource(R.string.geostamp_pip_on))
+            }
         }
+    }
+}
+
+@Composable
+private fun InfoPill(text: String) {
+    Text(
+        text = text,
+        color = Color.White,
+        fontSize = 12.sp,
+        modifier = Modifier
+            .padding(top = 6.dp)
+            .clip(RoundedCornerShape(50))
+            .background(Color.Black.copy(alpha = 0.55f))
+            .padding(horizontal = 10.dp, vertical = 3.dp),
+    )
+}
+
+/** Document mode: a frame to line the page up with, as in the old app. */
+@Composable
+private fun DocumentGuide(topPadding: Dp) {
+    val green = Color(0xFF81C784)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .padding(start = 28.dp, end = 28.dp, top = topPadding + 72.dp, bottom = 28.dp)
+            .border(2.dp, green, RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Text(
+            text = stringResource(R.string.geostamp_document_guide),
+            color = Color.White,
+            fontSize = 12.sp,
+            modifier = Modifier
+                .padding(bottom = 8.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.Black.copy(alpha = 0.55f))
+                .padding(horizontal = 10.dp, vertical = 3.dp),
+        )
     }
 }
 
 // ---- Live stamp preview ---------------------------------------------------------------------
 
+/** In video mode the classic badge is shown whatever the photo style, as that is what gets recorded. */
 @Composable
-private fun StampLivePreview(modifier: Modifier) {
+private fun StampLivePreview(modifier: Modifier, isVideo: Boolean) {
     val settings = GeoStamp.settings
     if (!settings.stampPhotos) return
     val data by GeoStamp.data.collectAsState()
@@ -131,15 +180,17 @@ private fun StampLivePreview(modifier: Modifier) {
         val frameW = if (wPx >= hPx) (1080 * longShort).roundToInt() else 1080
         val frameH = if (wPx >= hPx) 1080 else (1080 * longShort).roundToInt()
         var overlay by remember { mutableStateOf<Bitmap?>(null) }
-        LaunchedEffect(config, data, frameW, frameH, tick) {
+        val frameStyle = !isVideo && config.watermarkStyle != WatermarkStyle.CLASSIC_GEO_BADGE
+        LaunchedEffect(config, data, frameW, frameH, tick, isVideo) {
             overlay = withContext(Dispatchers.Default) {
                 runCatching {
-                    if (config.watermarkStyle != WatermarkStyle.CLASSIC_GEO_BADGE) {
+                    if (frameStyle) {
                         FrameWatermarkRenderer.renderPreview(frameW, frameH, config, data, ZonedDateTime.now(), null, null)
                     } else {
                         WatermarkRenderer.render(
                             PhotoComposer.stampWidthFor(frameW, frameH, config.size),
-                            config, data, ZonedDateTime.now(), null, preview = true,
+                            // In video mode this is what gets burned in, so no placeholder hints.
+                            config, data, ZonedDateTime.now(), null, preview = !isVideo,
                         )
                     }
                 }.getOrNull()
@@ -147,7 +198,7 @@ private fun StampLivePreview(modifier: Modifier) {
         }
         val bmp = overlay ?: return@BoxWithConstraints
         val description = stringResource(R.string.geostamp_stamp_preview)
-        if (config.watermarkStyle != WatermarkStyle.CLASSIC_GEO_BADGE) {
+        if (frameStyle) {
             // Frame styles cover the whole photo; not clickable, so taps still focus the camera.
             Image(
                 bitmap = bmp.asImageBitmap(),
@@ -209,13 +260,20 @@ private fun AttendanceCameraSwitch(isFrontCamera: Boolean, onSwitchCamera: () ->
 // ---- GPS pill and tools menu --------------------------------------------------------------------
 
 @Composable
-private fun GpsPillWithTools(grabFrame: (onFrame: (Bitmap?) -> Unit) -> Unit) {
+private fun GpsPillWithTools(
+    grabFrame: (onFrame: (Bitmap?) -> Unit) -> Unit,
+    isVideo: Boolean,
+    onShootAllCameras: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val data by GeoStamp.data.collectAsState()
     val settings = GeoStamp.settings
     val stampOn = settings.stampPhotos
-    val attendance = GeoStamp.cam.attendanceMode
+    val cam = GeoStamp.cam
+    val attendance = cam.attendanceMode
+    val pip = cam.pipMode
+    val document = cam.documentMode
     val hasFix = data.latitude != null && data.longitude != null
     val accuracy = data.accuracyM
     var menuOpen by remember { mutableStateOf(false) }
@@ -370,6 +428,31 @@ private fun GpsPillWithTools(grabFrame: (onFrame: (Bitmap?) -> Unit) -> Unit) {
                     settings.stampPhotos = !stampOn
                 },
             )
+            if (!isVideo) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (pip) R.string.geostamp_tool_pip_off else R.string.geostamp_tool_pip_on)) },
+                    onClick = {
+                        menuOpen = false
+                        cam.pipMode = !pip
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(stringResource(if (document) R.string.geostamp_tool_document_off else R.string.geostamp_tool_document_on))
+                    },
+                    onClick = {
+                        menuOpen = false
+                        cam.documentMode = !document
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.geostamp_tool_all_cameras)) },
+                    onClick = {
+                        menuOpen = false
+                        onShootAllCameras()
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.geostamp_open)) },
                 onClick = {

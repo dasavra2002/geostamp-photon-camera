@@ -69,6 +69,9 @@ object GeoStamp {
     private const val TAG = "GeoStamp"
     private const val DRIVE_PACKAGE = "com.google.android.apps.docs"
 
+    /** How long an export waits for a picture-in-picture selfie that is still being taken. */
+    private const val INSET_WAIT_MS = 15_000L
+
     private lateinit var app: Context
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -142,6 +145,23 @@ object GeoStamp {
     /** Whether new photos get the visible stamp. */
     val stampingOn get() = isReady && settings.stampPhotos
 
+    /** Whether back-camera photos get a selfie from the front camera in a corner (picture-in-picture). */
+    val selfieInsetOn get() = isReady && cam.pipMode
+
+    /** An "All cameras" run is switching lenses; its photos get no selfie inset. */
+    @Volatile
+    var multiShotRunning = false
+
+    /** The selfie for photo [photoId] is being taken: exports of it wait for [finishSelfieInset]. */
+    fun beginSelfieInset(photoId: String) {
+        if (isReady) store.beginInset(photoId)
+    }
+
+    /** Saves the selfie for photo [photoId] (null: none could be taken). Call off the main thread. */
+    fun finishSelfieInset(photoId: String, selfie: Bitmap?) {
+        if (isReady) store.finishInset(photoId, selfie)
+    }
+
     /**
      * Freezes the location data and stamp for photo [photoId] at the moment the shutter fires,
      * and warns when the GPS fix is missing, old, inaccurate or mocked.
@@ -168,6 +188,7 @@ object GeoStamp {
                 lensLabel = lensLabel,
                 fixAgeAtShutterMs = fixAgeMs,
                 noStamp = !stampOn,
+                documentMode = cam.documentMode,
             ),
             ioScope,
         )
@@ -215,9 +236,74 @@ object GeoStamp {
         return snapshotFor(properties)?.noStamp == false
     }
 
-    /** Whether a clean copy should also be exported next to this stamped photo. */
+    /**
+     * GeoStamp changes the photo's pixels: the stamp, the selfie inset or document mode. Such
+     * photos are saved as plain JPEGs (no HDR gain map, HEIC or motion photo), so the edited
+     * picture and its signed proof stay together.
+     */
+    fun altersPixels(properties: Map<String, String>?): Boolean {
+        if (properties?.get(ORIGINAL_KEY) != null) return false
+        val id = properties?.get(PROPERTY_KEY) ?: return false
+        if (!isReady) return false
+        val snap = store.read(id) ?: return false
+        return !snap.noStamp || snap.documentMode || store.hasInset(id)
+    }
+
+    /** Whether a clean copy should also be exported next to this edited photo. */
     fun wantsOriginalCopy(properties: Map<String, String>?): Boolean =
-        isReady && cam.keepOriginal && isStamped(properties)
+        isReady && cam.keepOriginal && altersPixels(properties)
+
+    /**
+     * Changes made to the photo itself, before Photon's frame and the stamp: the picture-in-picture
+     * selfie, then document mode. Returns [input] when there is nothing to do; [input] is never
+     * changed. Waits a few seconds if the selfie is still being taken.
+     */
+    suspend fun prepare(input: Bitmap, properties: Map<String, String>?): Bitmap {
+        if (properties?.get(ORIGINAL_KEY) != null) return input
+        val id = properties?.get(PROPERTY_KEY) ?: return input
+        if (!isReady) return input
+        val snap = store.read(id) ?: return input
+        val inset = if (store.hasInset(id)) store.awaitInset(id, INSET_WAIT_MS) else null
+        if (inset == null && !snap.documentMode) return input
+        var out = input
+        try {
+            if (inset != null) {
+                val config = input.config?.takeIf { it != Bitmap.Config.HARDWARE } ?: Bitmap.Config.ARGB_8888
+                val base = input.copy(config, true)
+                if (base != null) {
+                    // The inset is drawn 3:4, so crop the selfie to that shape instead of squashing it.
+                    val selfie = cropToPortrait(inset)
+                    out = PhotoComposer.compositePip(base, selfie)
+                    if (selfie !== inset) selfie.recycle()
+                    if (out !== base) base.recycle()
+                }
+            }
+            if (snap.documentMode) {
+                val enhanced = PhotoComposer.applyDocumentEnhancement(out)
+                if (out !== input) out.recycle()
+                out = enhanced
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not add the selfie / document filter", e)
+        } catch (e: OutOfMemoryError) {
+            Log.e(TAG, "Not enough memory for the selfie / document filter", e)
+        } finally {
+            inset?.recycle()
+        }
+        return out
+    }
+
+    private fun cropToPortrait(bitmap: Bitmap): Bitmap {
+        val w = bitmap.width
+        val h = bitmap.height
+        val targetW = (h * 3f / 4f).toInt()
+        return if (targetW in 1 until w) {
+            Bitmap.createBitmap(bitmap, (w - targetW) / 2, 0, targetW, h)
+        } else {
+            val targetH = (w * 4f / 3f).toInt()
+            if (targetH in 1 until h) Bitmap.createBitmap(bitmap, 0, (h - targetH) / 2, w, targetH) else bitmap
+        }
+    }
 
     /**
      * Burns the photo's stamp into [input] and returns the stamped copy; [input] is left as it is.

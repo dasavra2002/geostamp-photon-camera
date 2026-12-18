@@ -102,7 +102,8 @@ object PhotoComposer {
      * flattening shadows, and sharpening edges.
      */
     fun applyDocumentEnhancement(source: Bitmap): Bitmap {
-        val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+        val colorSpace = source.colorSpace ?: android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB)
+        val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888, true, colorSpace)
         val canvas = Canvas(out)
         val cm = ColorMatrix(floatArrayOf(
             1.4f, 0f, 0f, 0f, -40f,
