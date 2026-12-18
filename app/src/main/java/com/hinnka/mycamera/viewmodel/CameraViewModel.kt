@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.geostamp.camera.photon.GeoStamp
 import com.hinnka.mycamera.camera.*
 import com.hinnka.mycamera.data.ContentRepository
 import com.hinnka.mycamera.data.CaptureButtonStyle
@@ -136,6 +137,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
+import java.util.Locale
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -3091,7 +3093,7 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                 ?: HncsFilmCurveMode.Standard,
             rawExposureCompensation = userPrefs?.rawExposureCompensation ?: 0f,
             rawAutoExposure = effectiveRawAutoExposure,
-            customProperties = rawProcessingMetadataProperties(userPrefs),
+            customProperties = GeoStamp.tagProperties(rawProcessingMetadataProperties(userPrefs), settings.photoId),
             rawHighlightsAdjustment = userPrefs?.rawHighlightsAdjustment ?: 0f,
             rawShadowsAdjustment = userPrefs?.rawShadowsAdjustment ?: 0f,
             rawBlackPointCorrection = userPrefs?.rawBlackPointCorrection ?: 0f,
@@ -3418,7 +3420,11 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         if (userPreferencesRepository.current.saveLocation) {
-            val location = locationManager.getCurrentLocation()
+            val location = locationManager.getCurrentLocation() ?: GeoStamp.currentLocation()
+            cameraController.setLocation(location?.latitude, location?.longitude)
+        } else if (GeoStamp.stampingOn) {
+            // GeoStamp: stamped photos also carry their position in EXIF.
+            val location = GeoStamp.currentLocation()
             cameraController.setLocation(location?.latitude, location?.longitude)
         } else {
             cameraController.setLocation(null, null)
@@ -3477,7 +3483,25 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
             blackBorderCrop = currentRawBlackBorderCrop(),
             multipleExposure = multipleExposureState.enabled && !captureState.ultraHighResolutionEnabled,
             computationalDepthModel = computationalDepthModel,
-        )
+        ).also { snapshot ->
+            // GeoStamp: freeze the location stamp for this shot at the shutter.
+            GeoStamp.capture(
+                photoId = snapshot.photoId,
+                lensLabel = geoStampLensLabel(captureState),
+                isFrontCamera = snapshot.lensFacing == CameraCharacteristics.LENS_FACING_FRONT,
+            )
+        }
+    }
+
+    private fun geoStampLensLabel(captureState: CameraState): String {
+        val lens = when (captureState.getCurrentCameraInfo()?.lensType) {
+            LensType.FRONT -> "Front"
+            LensType.BACK_ULTRA_WIDE -> "Ultra wide"
+            LensType.BACK_TELEPHOTO -> "Telephoto"
+            LensType.BACK_MACRO -> "Macro"
+            else -> "Main"
+        }
+        return String.format(Locale.US, "%s %.1fx", lens, captureState.zoomRatio)
     }
 
     private fun submitPhotoCapture() {
@@ -3647,7 +3671,11 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         if (userPreferencesRepository.current.saveLocation) {
-            val location = locationManager.getCurrentLocation()
+            val location = locationManager.getCurrentLocation() ?: GeoStamp.currentLocation()
+            cameraController.setLocation(location?.latitude, location?.longitude)
+        } else if (GeoStamp.stampingOn) {
+            // GeoStamp: stamped photos also carry their position in EXIF.
+            val location = GeoStamp.currentLocation()
             cameraController.setLocation(location?.latitude, location?.longitude)
         } else {
             cameraController.setLocation(null, null)
@@ -4518,6 +4546,9 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setLocationTrackingForeground(foreground: Boolean) {
+        if (foreground != locationTrackingForeground) {
+            if (foreground) GeoStamp.start() else GeoStamp.stop()
+        }
         locationTrackingForeground = foreground
         applyLocationTracking(userPreferencesRepository.current.saveLocation)
     }
@@ -4660,7 +4691,7 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
             val frameMetadata = manager.resolveFrameLocation(
                 template,
                 metadata.copy(
-                    customProperties = metadata.customProperties.ifEmpty {
+                    customProperties = GeoStamp.withoutStamp(metadata.customProperties).ifEmpty {
                         manager.loadCustomProperties(frameId)
                     }
                 )
@@ -5653,9 +5684,12 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                     ?: HncsFilmCurveMode.Standard,
                 rawExposureCompensation = userPrefs?.rawExposureCompensation ?: 0f,
                 rawAutoExposure = effectiveRawAutoExposure,
-                customProperties = RawCaptureExposureCompensationMetadata.write(
-                    rawProcessingMetadataProperties(userPrefs),
-                    captureExposureCompensationEv,
+                customProperties = GeoStamp.tagProperties(
+                    RawCaptureExposureCompensationMetadata.write(
+                        rawProcessingMetadataProperties(userPrefs),
+                        captureExposureCompensationEv,
+                    ),
+                    settings.photoId,
                 ),
                 rawHighlightsAdjustment = userPrefs?.rawHighlightsAdjustment ?: 0f,
                 rawShadowsAdjustment = userPrefs?.rawShadowsAdjustment ?: 0f,
@@ -5775,6 +5809,13 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
             val currentCameraId = captureState.currentCameraId
             val effectiveRawAutoExposure = resolveEffectiveRawAutoExposure(userPrefs)
             val spectralFilmSettings = resolveRawSpectralFilmSettings(userPrefs)
+            val geoStampId = UUID.randomUUID().toString().also {
+                GeoStamp.capture(
+                    photoId = it,
+                    lensLabel = geoStampLensLabel(captureState),
+                    isFrontCamera = shouldMirror || captureState.getCurrentCameraInfo()?.lensType == LensType.FRONT,
+                )
+            }
             val captureInfo = cameraController.rebuildCaptureInfo(
                 result = null,
                 imageWidth = bitmap.width,
@@ -5807,7 +5848,7 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                     ?: HncsFilmCurveMode.Standard,
                 rawExposureCompensation = userPrefs?.rawExposureCompensation ?: 0f,
                 rawAutoExposure = effectiveRawAutoExposure,
-                customProperties = rawProcessingMetadataProperties(userPrefs),
+                customProperties = GeoStamp.tagProperties(rawProcessingMetadataProperties(userPrefs), geoStampId),
                 rawHighlightsAdjustment = userPrefs?.rawHighlightsAdjustment ?: 0f,
                 rawShadowsAdjustment = userPrefs?.rawShadowsAdjustment ?: 0f,
                 rawBlackPointCorrection = userPrefs?.rawBlackPointCorrection ?: 0f,
@@ -6070,9 +6111,12 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                     ?: HncsFilmCurveMode.Standard,
                 rawExposureCompensation = userPrefs?.rawExposureCompensation ?: 0f,
                 rawAutoExposure = effectiveRawAutoExposure,
-                customProperties = RawCaptureExposureCompensationMetadata.write(
-                    rawProcessingMetadataProperties(userPrefs),
-                    captureExposureCompensationEv,
+                customProperties = GeoStamp.tagProperties(
+                    RawCaptureExposureCompensationMetadata.write(
+                        rawProcessingMetadataProperties(userPrefs),
+                        captureExposureCompensationEv,
+                    ),
+                    settings.photoId,
                 ),
                 rawHighlightsAdjustment = userPrefs?.rawHighlightsAdjustment ?: 0f,
                 rawShadowsAdjustment = userPrefs?.rawShadowsAdjustment ?: 0f,
@@ -6405,7 +6449,7 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                 ?: HncsFilmCurveMode.Standard,
             rawExposureCompensation = userPrefs?.rawExposureCompensation ?: 0f,
             rawAutoExposure = effectiveRawAutoExposure,
-            customProperties = rawProcessingMetadataProperties(userPrefs),
+            customProperties = GeoStamp.tagProperties(rawProcessingMetadataProperties(userPrefs), settings.photoId),
             rawHighlightsAdjustment = userPrefs?.rawHighlightsAdjustment ?: 0f,
             rawShadowsAdjustment = userPrefs?.rawShadowsAdjustment ?: 0f,
             rawBlackPointCorrection = userPrefs?.rawBlackPointCorrection ?: 0f,
@@ -6581,6 +6625,10 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         cameraErrorRecoveryJob?.cancel()
         previewEyeFocusProcessor.close()
         locationManager.stopUpdates()
+        if (locationTrackingForeground) {
+            locationTrackingForeground = false
+            GeoStamp.stop()
+        }
         cameraController.release()
         contentRepository.lutManager.clearCache()
         contentRepository.frameManager.clearCache()

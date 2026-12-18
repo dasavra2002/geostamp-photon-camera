@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import kotlin.math.abs
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.layout.offset
+import com.geostamp.camera.photon.GeoStampBadge
 import com.hinnka.mycamera.ui.prefs.rememberUserPreferencesRepository
 import com.hinnka.mycamera.data.UserPreferences
 import com.hinnka.mycamera.ui.prefs.rememberPreference
@@ -1730,6 +1731,15 @@ fun CameraScreen(
                                     )
                                 }
                             }
+                        }
+
+                        // GeoStamp: GPS / stamp status, opens GeoStamp settings.
+                        if (state.captureMode.isPhoto) {
+                            GeoStampBadge(
+                                modifier = Modifier
+                                    .padding(top = overlayTopPadding + 8.dp)
+                                    .align(Alignment.TopCenter)
+                            )
                         }
 
                         // 倒计时覆盖

@@ -17,6 +17,7 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.graphics.createBitmap
 import androidx.exifinterface.media.ExifInterface
+import com.geostamp.camera.photon.GeoStamp
 import com.hinnka.mycamera.camera.AspectRatio
 import com.hinnka.mycamera.camera.CaptureInfo
 import com.hinnka.mycamera.camera.HdrBracketConfig
@@ -2117,7 +2118,11 @@ object GalleryManager {
                 } else {
                     null
                 }
-                val shouldPreferHeic = if (hasEncodingOverride) {
+                // GeoStamp: stamped photos are always JPEGs, so the signed proof can go in them.
+                val geoStamped = GeoStamp.isStamped(metadata.customProperties)
+                val shouldPreferHeic = if (geoStamped) {
+                    false
+                } else if (hasEncodingOverride) {
                     preferHeicExport == true
                 } else {
                     exportPreferences?.useHeicExport ?: false
@@ -2141,6 +2146,7 @@ object GalleryManager {
                     !shouldPreferHeic &&
                     !shouldPreferJpeg444 &&
                     exportInputBitmap == null &&
+                    !geoStamped &&
                     canReuseEmbeddedGainmap(metadata)
                 ) {
                     val embeddedBitmap = loadOriginalBitmap(context, id)
@@ -2241,10 +2247,16 @@ object GalleryManager {
                     )
                 }
                 val outputBitmap = hdrOutput?.bitmap ?: processedBitmap
-                val outputGainmapResult = hdrOutput?.gainmapResult ?: gainmapResult
+                val outputGainmapResult = if (geoStamped) null else hdrOutput?.gainmapResult ?: gainmapResult
+                if (geoStamped && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                    outputBitmap !== bitmap && outputBitmap.hasGainmap()
+                ) {
+                    outputBitmap.gainmap = null
+                }
 
                 val videoFile = File(getPhotoDir(context, id), VIDEO_FILE)
-                val isLivePhoto = videoFile.exists()
+                // GeoStamp: a motion photo would replace the signed JPEG, so stamped photos export as stills.
+                val isLivePhoto = videoFile.exists() && !geoStamped
 
                 // 保存到指定目录
                 val date = metadata.dateTaken ?: System.currentTimeMillis()
@@ -2256,8 +2268,9 @@ object GalleryManager {
                     withSuffix += ".$lutName"
                 }
 
-                val baseFilename =
-                    "PhotonCamera_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(date))}$withSuffix"
+                val baseFilename = GeoStamp.exportBaseName(metadata.customProperties)
+                    ?.let { name -> name + (suffix?.let { "_$it" } ?: "") }
+                    ?: "PhotonCamera_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(date))}$withSuffix"
 
                 // HeifWriter draws the base bitmap only; it cannot store our RGB auxiliary image.
                 if (shouldPreferHeic && !isLivePhoto && !isRawColorGainmap(outputGainmapResult)) {
@@ -2285,7 +2298,7 @@ object GalleryManager {
                     imageWidth = outputBitmap.width,
                     imageHeight = outputBitmap.height
                 )
-                val directJpeg444 = shouldPreferJpeg444 && !isLivePhoto &&
+                val directJpeg444 = shouldPreferJpeg444 && !isLivePhoto && !geoStamped &&
                     exportDestination.savePath != PhotoSavePath.EXTERNAL_TREE && Jpeg444ExportEncoder.isSupported
                 if (!directJpeg444) {
                     var jpegEncoded = false
@@ -2312,6 +2325,10 @@ object GalleryManager {
                             processedBitmap.recycle()
                         }
                         return@withContext false
+                    }
+                    if (geoStamped) {
+                        // GeoStamp: GPS/time EXIF and the signed capture proof.
+                        GeoStamp.finishExport(tempExportFile, metadata.customProperties)
                     }
                 }
 

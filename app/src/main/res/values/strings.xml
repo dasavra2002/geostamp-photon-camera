@@ -1679,4 +1679,14 @@
     <string name="raw_calibration_use_unified">Use unified calibration (%1$s)</string>
     <string name="raw_profile_takes_over_calibration_badge">Includes camera color calibration</string>
     <string name="raw_profile_takes_over_calibration_hint">This profile includes camera color calibration and takes over calibration</string>
+    <!-- GeoStamp -->
+    <string name="geostamp_title">GeoStamp</string>
+    <string name="widget_description">Open the camera and your GeoStamp photo reports</string>
+    <string name="geostamp_open">GPS stamp settings</string>
+    <string name="geostamp_no_fix">No GPS</string>
+    <string name="geostamp_tab_settings">Stamp</string>
+    <string name="geostamp_tab_reports">Reports</string>
+    <string name="geostamp_stamp_on">Stamp on</string>
+    <string name="geostamp_stamp_off">Stamp off</string>
+    <string name="geostamp_gps_accuracy">GPS ±%1$d m</string>
 </resources>

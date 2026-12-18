@@ -40,6 +40,7 @@ class MyCameraApplication : Application() {
             PhantomService(this)
         }
         recoverPrivateGalleryIndex()
+        com.geostamp.camera.photon.GeoStamp.init(this)
 //        AppUpdateManager.startSilentUpdate(this)
 
         val userPreferencesRepository = contentRepository.userPreferencesRepository
