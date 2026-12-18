@@ -27,6 +27,8 @@ data class StampSnapshot(
     val lensLabel: String?,
     /** How old the GPS fix was when the shutter fired, or null if unknown. */
     val fixAgeAtShutterMs: Long?,
+    /** The visible stamp was off at the shutter: the photo keeps only its location data. */
+    val noStamp: Boolean = false,
 )
 
 /**

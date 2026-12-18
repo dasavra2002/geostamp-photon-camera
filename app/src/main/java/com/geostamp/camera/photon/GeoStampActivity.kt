@@ -88,7 +88,7 @@ class GeoStampActivity : ComponentActivity() {
                             Screen.SETTINGS -> SettingsScreen(
                                 settings = GeoStamp.settings,
                                 repo = GeoStamp.repo,
-                                cam = null,
+                                cam = GeoStamp.cam,
                                 geofenceManager = GeoStamp.geofences,
                                 bluetoothGpsManager = GeoStamp.bluetooth,
                                 onBack = { finish() },

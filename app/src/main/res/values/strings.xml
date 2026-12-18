@@ -1689,4 +1689,25 @@
     <string name="geostamp_stamp_on">Stamp on</string>
     <string name="geostamp_stamp_off">Stamp off</string>
     <string name="geostamp_gps_accuracy">GPS ±%1$d m</string>
+    <string name="geostamp_tools">GeoStamp tools</string>
+    <string name="geostamp_tool_scan_code">Scan QR / barcode into note</string>
+    <string name="geostamp_tool_read_text">Read sign text into note</string>
+    <string name="geostamp_tool_caption">AI scene caption into note</string>
+    <string name="geostamp_tool_voice">Voice note</string>
+    <string name="geostamp_tool_punch_on">Attendance punch-in</string>
+    <string name="geostamp_tool_punch_off">End attendance punch-in</string>
+    <string name="geostamp_tool_stamp_on">Turn stamp on</string>
+    <string name="geostamp_tool_stamp_off">Turn stamp off</string>
+    <string name="geostamp_working">Reading the viewfinder…</string>
+    <string name="geostamp_no_frame">The viewfinder isn\'t ready yet</string>
+    <string name="geostamp_scanned">Note: %1$s</string>
+    <string name="geostamp_no_code">No QR code or barcode found</string>
+    <string name="geostamp_no_text">No text found</string>
+    <string name="geostamp_no_caption">Couldn\'t recognise the scene</string>
+    <string name="geostamp_voice_prompt">Speak the photo note</string>
+    <string name="geostamp_voice_unavailable">Voice typing isn\'t available on this phone</string>
+    <string name="geostamp_geofence_inside">In %1$s · %2$d m</string>
+    <string name="geostamp_geofence_outside">Outside %1$s · %2$d m (limit %3$d m)</string>
+    <string name="geostamp_site_pin">site pin</string>
+    <string name="geostamp_stamp_preview">Stamp preview</string>
 </resources>

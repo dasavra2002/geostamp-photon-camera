@@ -2119,7 +2119,9 @@ object GalleryManager {
                     null
                 }
                 // GeoStamp: stamped photos are always JPEGs, so the signed proof can go in them.
+                // Geotagged photos (stamp off) keep Photon's formats and get GeoStamp's file name.
                 val geoStamped = GeoStamp.isStamped(metadata.customProperties)
+                val geoTagged = GeoStamp.isGeotagged(metadata.customProperties)
                 val shouldPreferHeic = if (geoStamped) {
                     false
                 } else if (hasEncodingOverride) {
@@ -2301,6 +2303,9 @@ object GalleryManager {
                 val directJpeg444 = shouldPreferJpeg444 && !isLivePhoto && !geoStamped &&
                     exportDestination.savePath != PhotoSavePath.EXTERNAL_TREE && Jpeg444ExportEncoder.isSupported
                 if (!directJpeg444) {
+                    // GeoStamp's XMP proof can't share a file with an Ultra HDR gain map or a motion photo.
+                    val plainJpeg = !isLivePhoto && outputGainmapResult == null &&
+                        !(Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && outputBitmap.hasGainmap())
                     var jpegEncoded = false
                     val exportWriteElapsed = measureTimeMillis {
                         jpegEncoded = writeExportJpeg(
@@ -2326,7 +2331,7 @@ object GalleryManager {
                         }
                         return@withContext false
                     }
-                    if (geoStamped) {
+                    if (geoTagged && plainJpeg) {
                         // GeoStamp: GPS/time EXIF and the signed capture proof.
                         GeoStamp.finishExport(tempExportFile, metadata.customProperties)
                     }
@@ -2474,6 +2479,31 @@ object GalleryManager {
                     if (outputBitmap !== processedBitmap && !outputBitmap.isRecycled) {
                         outputBitmap.recycle()
                     }
+                    // GeoStamp: Drive upload prompt, and the clean original when asked for.
+                    GeoStamp.onExported(uri, metadata.customProperties)
+                    if (GeoStamp.wantsOriginalCopy(metadata.customProperties)) {
+                        exportPhoto(
+                            context = context,
+                            id = id,
+                            bitmap = bitmap,
+                            photoProcessor = photoProcessor,
+                            metadata = metadata.copy(
+                                customProperties = GeoStamp.originalProperties(metadata.customProperties),
+                            ),
+                            sharpeningValue = sharpeningValue,
+                            noiseReductionValue = noiseReductionValue,
+                            chromaNoiseReductionValue = chromaNoiseReductionValue,
+                            photoQuality = photoQuality,
+                            suffix = suffix,
+                            preparedUltraHdrSource = ultraHdrSource,
+                            preparedGainmapResult = gainmapResult,
+                            preferHeicExport = preferHeicExport,
+                            preferJpeg444Export = preferJpeg444Export,
+                            bitmapComputationalBokehApplied = bitmapComputationalBokehApplied,
+                            bitmapIsRenderedRaw = bitmapIsRenderedRaw,
+                            bitmapIsBurstFrame = bitmapIsBurstFrame,
+                        )
+                    }
                     return@withContext true
                 }
 
@@ -2514,8 +2544,10 @@ object GalleryManager {
                 metadata.lutId?.let { ContentRepository.getInstance(context).lutManager.getLutInfo(it)?.getName() }
             var withSuffix = suffix?.let { "_$it" } ?: ""
             lutName?.let { withSuffix += ".$it" }
-            val filename =
-                "PhotonCamera_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(date))}$withSuffix.jpg"
+            // GeoStamp: the user's file naming pattern for geotagged photos.
+            val filename = GeoStamp.exportBaseName(metadata.customProperties)
+                ?.let { name -> name + (suffix?.let { "_$it" } ?: "") + ".jpg" }
+                ?: "PhotonCamera_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(date))}$withSuffix.jpg"
 
             FileOutputStream(tempExportFile).use { outputStream ->
                 writeFinalJpeg(bitmap, outputStream, photoQuality)
@@ -2621,7 +2653,8 @@ object GalleryManager {
                 val dateTaken = metadata.dateTaken ?: System.currentTimeMillis()
                 val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
                     .format(Date(dateTaken))
-                val dngFilename = "PhotonCamera_${timestamp}.dng"
+                // GeoStamp: RAW files follow the same naming pattern as the JPEG.
+                val dngFilename = (GeoStamp.exportBaseName(metadata.customProperties) ?: "PhotonCamera_${timestamp}") + ".dng"
                 val destination = resolvePhotoExportDestination(context)
                 val uri = exportBytesToConfiguredPhotoStorage(
                     context = context,
@@ -2664,7 +2697,8 @@ object GalleryManager {
                 val dateTaken = metadata.dateTaken ?: System.currentTimeMillis()
                 val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
                     .format(Date(dateTaken))
-                val dngFilename = "PhotonCamera_${timestamp}.dng"
+                // GeoStamp: RAW files follow the same naming pattern as the JPEG.
+                val dngFilename = (GeoStamp.exportBaseName(metadata.customProperties) ?: "PhotonCamera_${timestamp}") + ".dng"
                 val destination = resolvePhotoExportDestination(context)
                 val uri = exportFileToConfiguredPhotoStorage(
                     context = context,

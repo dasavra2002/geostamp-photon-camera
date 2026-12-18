@@ -1,10 +1,16 @@
 package com.geostamp.camera.photon
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.location.Location
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.widget.Toast
+import com.geostamp.camera.data.CameraSettings
 import com.geostamp.camera.data.FileNameValues
 import com.geostamp.camera.data.FileNamer
 import com.geostamp.camera.data.GeofenceManager
@@ -12,8 +18,11 @@ import com.geostamp.camera.data.StampData
 import com.geostamp.camera.data.StampDataRepository
 import com.geostamp.camera.data.StampField
 import com.geostamp.camera.data.StampSettings
+import com.geostamp.camera.data.StampTemplate
 import com.geostamp.camera.data.WatermarkStyle
 import com.geostamp.camera.location.BluetoothGpsManager
+import com.geostamp.camera.location.FixCheck
+import com.geostamp.camera.location.FixIssue
 import com.geostamp.camera.stamp.PhotoComposer
 import com.geostamp.camera.stamp.PhotoSaver
 import com.geostamp.camera.stamp.ShotParams
@@ -21,7 +30,12 @@ import com.geostamp.camera.widget.GeoStampAppWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -33,29 +47,50 @@ import kotlin.math.roundToInt
  *
  * - The camera calls [start]/[stop] with its own location updates, so GPS, address, weather,
  *   compass and the map run only while the camera is on screen.
- * - At the shutter, [capture] freezes everything the stamp shows into a [StampSnapshotStore]
- *   entry keyed by Photon's photo id, and [metadataProperties] links the photo to it.
+ * - At the shutter, [capture] freezes the location data and stamp settings into a
+ *   [StampSnapshotStore] entry keyed by Photon's photo id, and [metadataProperties] links the
+ *   photo to it. Every photo gets one, so file names, GPS EXIF and the signed proof work with
+ *   the visible stamp turned off too.
  * - When Photon renders the photo (gallery view or export), [applyStamp] burns the stamp in
- *   after Photon's own frame, and [finishExport] adds GPS EXIF and the signed capture proof.
+ *   after Photon's own frame (unless the stamp was off at the shutter), and [finishExport] adds
+ *   GPS EXIF and the signed capture proof to exported JPEGs.
  */
 object GeoStamp {
     /** Key in Photon's per-photo custom properties that points to the photo's stamp snapshot. */
     const val PROPERTY_KEY = "geostamp.id"
+
+    /** Marks an export of the clean (unstamped) photo, made when "Keep unstamped original" is on. */
+    const val ORIGINAL_KEY = "geostamp.original"
+    const val ORIGINAL_SUFFIX = "original"
+
+    /** Intent action for MainActivity, sent by the widget's Punch button. */
+    const val ACTION_PUNCH_IN = "com.geostamp.photon.ACTION_PUNCH_IN"
+
     private const val TAG = "GeoStamp"
+    private const val DRIVE_PACKAGE = "com.google.android.apps.docs"
 
     private lateinit var app: Context
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     lateinit var settings: StampSettings
         private set
     lateinit var repo: StampDataRepository
         private set
+
+    /** Photo options carried over from the old camera screen (originals, Drive, attendance). */
+    val cam: CameraSettings by lazy { CameraSettings(app) }
     val geofences: GeofenceManager by lazy { GeofenceManager(app) }
     val bluetooth: BluetoothGpsManager by lazy { BluetoothGpsManager(app, scope, repo) }
     private val store by lazy { StampSnapshotStore(app) }
 
     private var started = 0
+
+    private val _punchInPending = MutableStateFlow(false)
+
+    /** True while a punch-in asked for by the home screen widget waits for the camera screen. */
+    val punchInPending: StateFlow<Boolean> = _punchInPending.asStateFlow()
 
     val data: StateFlow<StampData> get() = repo.data
 
@@ -66,6 +101,13 @@ object GeoStamp {
         repo = StampDataRepository(app, scope)
         repo.setMapType(settings.mapType)
         repo.setSoundEnabled(settings.isEnabled(StampField.SOUND_LEVEL))
+        // Entering a saved site switches the project fields to it, as the old camera screen did.
+        scope.launch {
+            repo.data
+                .map { it.latitude to it.longitude }
+                .distinctUntilChanged()
+                .collect { (lat, lon) -> autoSwitchSite(lat, lon) }
+        }
     }
 
     val isReady get() = ::app.isInitialized
@@ -97,21 +139,24 @@ object GeoStamp {
     /** Best current position for Photon's own EXIF location, or null. */
     fun currentLocation(): Location? = if (isReady) repo.lastLocation else null
 
-    /** Whether new photos get a stamp. */
+    /** Whether new photos get the visible stamp. */
     val stampingOn get() = isReady && settings.stampPhotos
 
     /**
-     * Freezes the stamp for photo [photoId] at the moment the shutter fires. Does nothing when
-     * stamping is off. Returns true when a snapshot was written.
+     * Freezes the location data and stamp for photo [photoId] at the moment the shutter fires,
+     * and warns when the GPS fix is missing, old, inaccurate or mocked.
+     * Returns true when a snapshot was kept.
      */
     fun capture(photoId: String, lensLabel: String?, isFrontCamera: Boolean): Boolean {
-        if (!stampingOn) return false
+        if (!isReady) return false
         val config = settings.snapshot()
         val d0 = repo.data.value
         // The front camera looks the other way, so its heading is turned round.
         val data = if (isFrontCamera) d0.copy(azimuthDeg = d0.azimuthDeg?.let { (it + 180f) % 360f }) else d0
         val fixAgeMs = data.fixElapsedMs?.let { SystemClock.elapsedRealtime() - it }
+        val stampOn = settings.stampPhotos
         settings.nextNumber = settings.nextNumber + 1
+        if (stampOn) warnAboutFix(data, fixAgeMs)
         // Kept in memory at once; written to storage off the shutter path.
         return store.put(
             photoId,
@@ -122,36 +167,65 @@ object GeoStamp {
                 zoneId = ZoneId.systemDefault().id,
                 lensLabel = lensLabel,
                 fixAgeAtShutterMs = fixAgeMs,
+                noStamp = !stampOn,
             ),
             ioScope,
         )
+    }
+
+    private fun warnAboutFix(data: StampData, fixAgeMs: Long?) {
+        val issues = FixCheck.issues(data.latitude != null && data.longitude != null, fixAgeMs, data.accuracyM, data.isMock)
+        val text = FixCheck.warning(issues, fixAgeMs, data.accuracyM) ?: return
+        val length = if (FixIssue.NO_FIX in issues) Toast.LENGTH_SHORT else Toast.LENGTH_LONG
+        toast(text, length)
     }
 
     /** Properties to add to the new photo's Photon metadata. */
     fun metadataProperties(photoId: String): Map<String, String> =
         if (isReady && store.exists(photoId)) mapOf(PROPERTY_KEY to photoId) else emptyMap()
 
-    /** [properties] plus the link to photo [photoId]'s stamp, if it has one. */
+    /** [properties] plus the link to photo [photoId]'s snapshot, if it has one. */
     fun tagProperties(properties: Map<String, String>, photoId: String): Map<String, String> =
         properties + metadataProperties(photoId)
 
-    /** Photon's own properties, without GeoStamp's link (so frame text fallbacks still work). */
+    /** Photon's own properties, without GeoStamp's keys (so frame text fallbacks still work). */
     fun withoutStamp(properties: Map<String, String>): Map<String, String> =
-        if (PROPERTY_KEY in properties) properties - PROPERTY_KEY else properties
+        if (PROPERTY_KEY in properties || ORIGINAL_KEY in properties) properties - PROPERTY_KEY - ORIGINAL_KEY else properties
 
-    fun isStamped(properties: Map<String, String>?): Boolean {
+    /** Properties for exporting the clean original of a stamped photo. */
+    fun originalProperties(properties: Map<String, String>): Map<String, String> =
+        properties + (ORIGINAL_KEY to "1")
+
+    private fun snapshotFor(properties: Map<String, String>?): StampSnapshot? {
+        val id = properties?.get(PROPERTY_KEY) ?: return null
+        if (!isReady) return null
+        return store.read(id)
+    }
+
+    /** The photo has GeoStamp location data (file name, GPS EXIF, proof). */
+    fun isGeotagged(properties: Map<String, String>?): Boolean {
         val id = properties?.get(PROPERTY_KEY) ?: return false
         return isReady && store.exists(id)
     }
+
+    /** The photo shows the visible stamp. */
+    fun isStamped(properties: Map<String, String>?): Boolean {
+        if (properties?.get(ORIGINAL_KEY) != null) return false
+        if (!isGeotagged(properties)) return false
+        return snapshotFor(properties)?.noStamp == false
+    }
+
+    /** Whether a clean copy should also be exported next to this stamped photo. */
+    fun wantsOriginalCopy(properties: Map<String, String>?): Boolean =
+        isReady && cam.keepOriginal && isStamped(properties)
 
     /**
      * Burns the photo's stamp into [input] and returns the stamped copy; [input] is left as it is.
      * Returns [input] when the photo has no stamp.
      */
     fun applyStamp(input: Bitmap, properties: Map<String, String>?, shot: ShotParams?): Bitmap {
-        val id = properties?.get(PROPERTY_KEY) ?: return input
-        if (!isReady) return input
-        val snap = store.read(id) ?: return input
+        if (!isStamped(properties)) return input
+        val snap = snapshotFor(properties) ?: return input
         return try {
             if (snap.config.watermarkStyle != WatermarkStyle.CLASSIC_GEO_BADGE) {
                 // Frame styles draw the photo onto a new, larger bitmap and leave [input] alone.
@@ -163,44 +237,129 @@ object GeoStamp {
                 PhotoComposer.compose(base, snap.config, snap.data, snap.time(), snap.lensLabel, shot)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Could not stamp photo $id", e)
+            Log.e(TAG, "Could not stamp photo", e)
             input
         } catch (e: OutOfMemoryError) {
-            Log.e(TAG, "Not enough memory to stamp photo $id", e)
+            Log.e(TAG, "Not enough memory to stamp photo", e)
             input
         }
     }
 
-    /** File name (without extension) for an exported stamped photo, from the user's naming settings. */
+    /** File name (without extension) for an exported photo, from the user's naming settings. */
     fun exportBaseName(properties: Map<String, String>?): String? {
-        val id = properties?.get(PROPERTY_KEY) ?: return null
-        if (!isReady) return null
-        val snap = store.read(id) ?: return null
+        val snap = snapshotFor(properties) ?: return null
         val values = FileNameValues.from(snap.data, snap.config, snap.time(), snap.config.number)
-        return FileNamer.baseName(snap.config.fileNaming, values)
+        val name = FileNamer.baseName(snap.config.fileNaming, values)
+        return if (properties?.get(ORIGINAL_KEY) != null) "${name}_$ORIGINAL_SUFFIX" else name
     }
 
     /**
-     * Adds GPS/time EXIF and the signed capture proof to an exported JPEG. Run it after the JPEG
-     * and Photon's EXIF are written and before the file is copied to the photo library.
+     * Adds GPS/time EXIF and the signed capture proof to an exported plain JPEG. Run it after the
+     * JPEG and Photon's EXIF are written and before the file is copied to the photo library.
      */
     fun finishExport(jpeg: File, properties: Map<String, String>?) {
-        val id = properties?.get(PROPERTY_KEY) ?: return
-        if (!isReady) return
-        val snap = store.read(id) ?: return
+        val snap = snapshotFor(properties) ?: return
         // The proof records how old the fix was at the shutter, not at export time.
         val data = snap.data.copy(
             fixElapsedMs = snap.fixAgeAtShutterMs?.let { SystemClock.elapsedRealtime() - it },
         )
-        PhotoSaver.tagAndSign(
-            file = jpeg,
-            data = data,
-            time = snap.time(),
-            number = snap.config.number,
-            locationSource = data.locationSource ?: "none",
-            cameraExif = emptyMap(),
-            orientation = null,
-        )
+        try {
+            PhotoSaver.tagAndSign(
+                file = jpeg,
+                data = data,
+                time = snap.time(),
+                number = snap.config.number,
+                locationSource = data.locationSource ?: "none",
+                cameraExif = emptyMap(),
+                orientation = null,
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not add GPS EXIF / proof", e)
+        }
+    }
+
+    /** After a stamped photo is saved: offer the Google Drive upload when that option is on. */
+    fun onExported(uri: Uri, properties: Map<String, String>?) {
+        if (!isReady || !cam.autoDriveUpload || !isStamped(properties)) return
+        mainHandler.post { uploadToDrive(uri, "image/jpeg") }
+    }
+
+    private fun uploadToDrive(uri: Uri, mime: String) {
+        val drive = Intent(Intent.ACTION_SEND).apply {
+            type = mime
+            putExtra(Intent.EXTRA_STREAM, uri)
+            setPackage(DRIVE_PACKAGE)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            app.startActivity(drive)
+        } catch (_: Exception) {
+            val chooser = Intent.createChooser(
+                Intent(Intent.ACTION_SEND).apply {
+                    type = mime
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                },
+                null,
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { app.startActivity(chooser) }
+        }
+    }
+
+    // ---- Geofences -----------------------------------------------------------------------------
+
+    private fun autoSwitchSite(lat: Double?, lon: Double?) {
+        if (lat == null || lon == null || !geofences.autoSwitchEnabled.value) return
+        val site = geofences.findActiveSite(lat, lon)?.first ?: return
+        if (settings.siteName != site.name) {
+            settings.siteName = site.name
+            if (site.contractor.isNotBlank()) settings.custom1Value = site.contractor
+            if (site.client.isNotBlank()) settings.custom2Value = site.client
+            if (site.note.isNotBlank()) settings.note = site.note
+        }
+    }
+
+    // ---- Attendance punch-in -------------------------------------------------------------------
+
+    /** The widget's Punch button: the camera screen picks this up and turns punch mode on. */
+    fun requestPunchIn() {
+        _punchInPending.value = true
+    }
+
+    /** The camera screen took the pending punch-in: punch mode is turned on. */
+    fun consumePunchIn() {
+        if (!_punchInPending.value) return
+        _punchInPending.value = false
+        setAttendanceMode(true)
+    }
+
+    /**
+     * Turns attendance punch mode on or off: the attendance stamp template, its note and the QR
+     * code. The camera screen switches to the selfie camera (and back) itself.
+     */
+    fun setAttendanceMode(on: Boolean) {
+        if (!isReady) return
+        cam.attendanceMode = on
+        if (on) {
+            settings.applyTemplate(StampTemplate.ATTENDANCE)
+            settings.note = "ATTENDANCE VERIFIED"
+            settings.setEnabled(StampField.QR_CODE, true)
+            settings.stampPhotos = true
+        } else {
+            settings.applyTemplate(StampTemplate.STANDARD)
+            settings.note = "Captured by GeoStamp Camera"
+        }
+    }
+
+    // ---- Note helpers (QR scan, sign text, scene caption, voice) --------------------------------
+
+    fun setNote(text: String) {
+        if (isReady) settings.note = text
+    }
+
+    fun toast(text: String, length: Int = Toast.LENGTH_SHORT) {
+        if (!isReady) return
+        mainHandler.post { Toast.makeText(app, text, length).show() }
     }
 
     /**

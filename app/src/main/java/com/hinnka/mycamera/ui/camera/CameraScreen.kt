@@ -18,7 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import kotlin.math.abs
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.layout.offset
-import com.geostamp.camera.photon.GeoStampBadge
+import com.geostamp.camera.photon.GeoStampCameraOverlay
 import com.hinnka.mycamera.ui.prefs.rememberUserPreferencesRepository
 import com.hinnka.mycamera.data.UserPreferences
 import com.hinnka.mycamera.ui.prefs.rememberPreference
@@ -1733,12 +1733,19 @@ fun CameraScreen(
                             }
                         }
 
-                        // GeoStamp: GPS / stamp status, opens GeoStamp settings.
+                        // GeoStamp: live stamp preview, GPS pill with tools, geofence banner.
                         if (state.captureMode.isPhoto) {
-                            GeoStampBadge(
-                                modifier = Modifier
-                                    .padding(top = overlayTopPadding + 8.dp)
-                                    .align(Alignment.TopCenter)
+                            GeoStampCameraOverlay(
+                                topPadding = overlayTopPadding,
+                                previewModifier = Modifier
+                                    .fillMaxSize()
+                                    .autoRotate(matchParentSize = true),
+                                isFrontCamera = state.getCurrentCameraInfo()?.lensType == LensType.FRONT,
+                                onSwitchCamera = { viewModel.switchCamera() },
+                                grabFrame = { onFrame ->
+                                    val view = viewModel.glSurfaceView
+                                    if (view == null) onFrame(null) else view.captureNextPreviewFrame(1600, onFrame)
+                                },
                             )
                         }
 

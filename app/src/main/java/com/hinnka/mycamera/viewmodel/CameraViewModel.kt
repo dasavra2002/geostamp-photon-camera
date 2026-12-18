@@ -3422,8 +3422,8 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         if (userPreferencesRepository.current.saveLocation) {
             val location = locationManager.getCurrentLocation() ?: GeoStamp.currentLocation()
             cameraController.setLocation(location?.latitude, location?.longitude)
-        } else if (GeoStamp.stampingOn) {
-            // GeoStamp: stamped photos also carry their position in EXIF.
+        } else if (GeoStamp.isReady) {
+            // GeoStamp: geotagged photos also carry their position in Photon's EXIF.
             val location = GeoStamp.currentLocation()
             cameraController.setLocation(location?.latitude, location?.longitude)
         } else {
@@ -3673,8 +3673,8 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         if (userPreferencesRepository.current.saveLocation) {
             val location = locationManager.getCurrentLocation() ?: GeoStamp.currentLocation()
             cameraController.setLocation(location?.latitude, location?.longitude)
-        } else if (GeoStamp.stampingOn) {
-            // GeoStamp: stamped photos also carry their position in EXIF.
+        } else if (GeoStamp.isReady) {
+            // GeoStamp: geotagged photos also carry their position in Photon's EXIF.
             val location = GeoStamp.currentLocation()
             cameraController.setLocation(location?.latitude, location?.longitude)
         } else {

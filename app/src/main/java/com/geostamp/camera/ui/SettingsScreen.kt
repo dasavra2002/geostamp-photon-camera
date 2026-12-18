@@ -328,7 +328,7 @@ private fun WatermarksTabContent(
             SettingsGroupCard(title = "Camera photos") {
                 ToggleRow(
                     title = "Stamp photos",
-                    subtitle = "Burn the GPS stamp into every photo and sign it with a capture proof",
+                    subtitle = "Burn the GPS stamp into every photo. When off, photos still get GPS EXIF, your file names and (for plain JPEGs) the signed proof",
                     checked = settings.stampPhotos,
                     onCheckedChange = { settings.stampPhotos = it },
                 )
@@ -962,10 +962,10 @@ private fun GeneralTabContent(
         // Cloud & Automation Card
         if (cam != null) {
             item(key = "cloud_automation_card") {
-                SettingsGroupCard(title = "Cloud upload") {
+                SettingsGroupCard(title = "Originals, upload & attendance") {
                     ToggleRow(
                         title = "Keep Unstamped Original",
-                        subtitle = "Also saves the camera's clean photo, signed, to Pictures/GeoStamp/Originals",
+                        subtitle = "Also saves the clean photo, signed, next to the stamped one (name ends in _original)",
                         checked = cam.keepOriginal,
                         onCheckedChange = { cam.keepOriginal = it },
                     )
@@ -981,7 +981,7 @@ private fun GeneralTabContent(
                         title = "Attendance Punch Mode",
                         subtitle = "Switches to selfie lens and attendance verification stamp template",
                         checked = cam.attendanceMode,
-                        onCheckedChange = { cam.attendanceMode = it },
+                        onCheckedChange = { com.geostamp.camera.photon.GeoStamp.setAttendanceMode(it) },
                     )
                 }
             }

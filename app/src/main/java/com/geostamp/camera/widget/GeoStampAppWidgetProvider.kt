@@ -8,7 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.widget.RemoteViews
-import android.view.View
+import com.geostamp.camera.photon.GeoStamp
 import com.geostamp.camera.photon.GeoStampActivity
 import com.hinnka.mycamera.MainActivity
 import com.hinnka.mycamera.R
@@ -44,8 +44,13 @@ class GeoStampAppWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_btn_camera, cameraPendingIntent)
             views.setOnClickPendingIntent(R.id.widget_root, cameraPendingIntent)
 
-            // Attendance punch-in belonged to the old camera screen.
-            views.setViewVisibility(R.id.widget_btn_punch, View.GONE)
+            // Punch: opens the camera in attendance mode (selfie camera, attendance stamp).
+            val punchIntent = Intent(context, MainActivity::class.java).apply {
+                action = GeoStamp.ACTION_PUNCH_IN
+                setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+            val punchPendingIntent = PendingIntent.getActivity(context, 102, punchIntent, pendingIntentFlags)
+            views.setOnClickPendingIntent(R.id.widget_btn_punch, punchPendingIntent)
 
             val galleryIntent = GeoStampActivity.intent(context, GeoStampActivity.Screen.GALLERY)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
