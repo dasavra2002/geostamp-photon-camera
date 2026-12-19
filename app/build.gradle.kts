@@ -171,6 +171,15 @@ dependencies {
     "googleImplementation"(libs.google.billing)
     "googleImplementation"(libs.google.billing.ktx)
 
+    // GeoStamp geotagging (com.geostamp.camera.*)
+    implementation("androidx.compose.material:material-icons-extended:1.7.8")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
+    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+    implementation("com.google.android.gms:play-services-mlkit-image-labeling:16.0.8")
+    testImplementation("org.json:json:20240303")
+
     // Reorderable for drag-and-drop list reordering
     implementation("sh.calvin.reorderable:reorderable:2.4.3")
 

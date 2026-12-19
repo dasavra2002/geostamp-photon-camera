@@ -1,5 +1,6 @@
 package com.hinnka.mycamera
 
+import com.geostamp.camera.photon.GeoStamp
 import com.hinnka.mycamera.ui.prefs.rememberUserPreferencesRepository
 import com.hinnka.mycamera.ui.prefs.preferenceValue
 import com.hinnka.mycamera.data.ContentRepository
@@ -451,6 +452,8 @@ open class MainActivity : AppCompatActivity() {
         // The secure camera is reachable while locked, so it must not act on caller supplied routes.
         if (isSecureCamera) return
         intent ?: return
+        // GeoStamp: the home screen widget's Punch button.
+        if (intent.action == GeoStamp.ACTION_PUNCH_IN) GeoStamp.requestPunchIn()
         val lutImportUris = getExternalLutImportUris(intent)
         if (lutImportUris.isNotEmpty()) {
             PLog.d("MainActivity", "External LUT import intent: action=${intent.action}, type=${intent.type}, count=${lutImportUris.size}")
