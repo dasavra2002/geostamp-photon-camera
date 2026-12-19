@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GeoStamp camera extras (viewfinder aids, interval shooting, auto-level, hands-free shutter). -->
+<resources>
+    <string name="extras_off">Off</string>
+
+    <string name="extras_section_viewfinder">Exposure and framing aids</string>
+    <string name="extras_zebra">Zebra stripes</string>
+    <string name="extras_zebra_description">Stripe the brightest areas of the preview so you can see overexposure before you shoot.</string>
+    <string name="extras_zebra_threshold">Zebra level</string>
+    <string name="extras_frame_guide">Frame guide</string>
+    <string name="extras_frame_guide_description">Shade the preview outside a crop you plan to use later.</string>
+    <string name="extras_frame_guide_off">Off</string>
+    <string name="extras_frame_guide_239" translatable="false">2.39:1</string>
+    <string name="extras_frame_guide_2" translatable="false">2:1</string>
+    <string name="extras_frame_guide_185" translatable="false">1.85:1</string>
+    <string name="extras_frame_guide_16_9" translatable="false">16:9</string>
+    <string name="extras_frame_guide_3_2" translatable="false">3:2</string>
+    <string name="extras_frame_guide_1" translatable="false">1:1</string>
+    <string name="extras_frame_guide_4_5" translatable="false">4:5</string>
+    <string name="extras_frame_guide_9_16" translatable="false">9:16</string>
+    <string name="extras_ghost">Ghost image</string>
+    <string name="extras_ghost_description">Show a see-through photo over the preview to line up a repeat shot of the same place.</string>
+    <string name="extras_ghost_source">Ghost image source</string>
+    <string name="extras_ghost_source_last">Last photo</string>
+    <string name="extras_ghost_source_picked">Chosen image</string>
+    <string name="extras_ghost_pick">Choose image</string>
+    <string name="extras_ghost_pick_none">No image chosen yet</string>
+    <string name="extras_ghost_pick_change">Tap to choose a different image</string>
+    <string name="extras_ghost_opacity">Ghost opacity</string>
+
+    <string name="extras_section_capture">Interval and auto-level</string>
+    <string name="extras_interval">Interval shooting</string>
+    <string name="extras_interval_description">The shutter takes a series of photos, each with its own location stamp. Press the shutter again to stop.</string>
+    <string name="extras_interval_every">Time between photos</string>
+    <string name="extras_interval_progress">Interval %1$d / %2$d</string>
+    <string name="extras_interval_stop">Stop interval shooting</string>
+    <plurals name="extras_interval_photos">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <plurals name="extras_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
+    <plurals name="extras_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <string name="extras_auto_level">Auto-level</string>
+    <string name="extras_auto_level_description">Straighten each photo by how much the phone was tilted, and crop the corners. You can undo it in the photo editor.</string>
+
+    <string name="extras_section_shutter">Hands-free shutter</string>
+    <string name="extras_clap_shutter">Clap shutter</string>
+    <string name="extras_clap_shutter_description">Take a photo when you clap or snap your fingers. Uses the microphone in photo mode.</string>
+    <string name="extras_clap_sensitivity">Clap sensitivity</string>
+    <string name="extras_voice_shutter">Voice shutter</string>
+    <string name="extras_voice_shutter_description">Take a photo when you say \"cheese\" or \"capture\". Uses the microphone and the phone\'s speech recognition in photo mode.</string>
+    <!-- Comma-separated words that fire the voice shutter, in this language. -->
+    <string name="extras_voice_shutter_words">cheese,capture,shoot,snap</string>
+    <string name="extras_remote_buttons">Remote buttons</string>
+    <string name="extras_remote_buttons_description">Bluetooth shutter remotes, selfie sticks and headset buttons take a photo.</string>
+
+    <string name="extras_section_video">GeoStamp video</string>
+    <string name="extras_video_location">Save location in videos</string>
+    <string name="extras_video_location_description">Write the GPS position into each video file, so galleries and maps can show where it was filmed.</string>
+    <string name="extras_time_lapse">Time-lapse</string>
+    <string name="extras_time_lapse_description">Record one frame at each interval and play them back at normal speed. Time-lapse videos have no sound.</string>
+    <string name="extras_time_lapse_every">1 frame every %1$s</string>
+    <string name="extras_time_lapse_fraction">1 frame every %1$.1f s</string>
+    <string name="extras_time_lapse_badge">Time-lapse %1$s</string>
+
+    <string name="extras_focus_bracket">Focus bracketing</string>
+    <string name="extras_focus_bracket_description">The shutter takes a series of photos while stepping the focus, for focus stacking later. Focus on the subject first. Press the shutter again to stop.</string>
+    <string name="extras_focus_bracket_range">Focus range</string>
+    <string name="extras_focus_bracket_around">Around the subject</string>
+    <string name="extras_focus_bracket_to_infinity">Subject to infinity</string>
+    <string name="extras_focus_bracket_progress">Focus bracket %1$d / %2$d</string>
+    <!-- Photo tools (Toolbox) -->
+    <string name="extras_tool_focus_stack">Focus stacking</string>
+    <string name="extras_tool_focus_stack_desc">Merge focus-bracketed photos into one sharp photo</string>
+    <string name="extras_tool_focus_stack_help">Pick photos of the same scene focused at different distances, for example a focus bracket. Each part of the result comes from the photo that is sharpest there. Small hand movement between photos is corrected.</string>
+    <string name="extras_tool_panorama">Panorama</string>
+    <string name="extras_tool_panorama_desc">Join overlapping photos into a wide panorama</string>
+    <string name="extras_tool_panorama_help">Pick photos taken while turning on the spot, in order from one side to the other. Neighbouring photos should overlap by about a third. Keep the phone level and avoid moving subjects near the edges.</string>
+    <string name="extras_tool_dro">Dynamic range</string>
+    <string name="extras_tool_dro_desc">Lift shadows and tame highlights in a photo</string>
+    <string name="extras_tool_dro_help">Brightens dark areas and darkens bright areas while keeping local contrast, like a dynamic range optimiser. Works on any JPEG or HEIC photo.</string>
+    <string name="extras_tool_dro_strength">Strength %1$d%%</string>
+    <string name="extras_tool_back">Back</string>
+    <string name="extras_tool_pick_photos">Choose photos</string>
+    <string name="extras_tool_pick_photo">Choose photo</string>
+    <string name="extras_tool_run">Create</string>
+    <plurals name="extras_tool_selected">
+        <item quantity="one">%1$d photo selected</item>
+        <item quantity="other">%1$d photos selected</item>
+    </plurals>
+    <string name="extras_tool_need_two">Choose at least two photos.</string>
+    <string name="extras_tool_working">Working…</string>
+    <string name="extras_tool_saved">Saved to your photos.</string>
+    <string name="extras_tool_result">Result</string>
+    <string name="extras_tool_open">Open</string>
+    <string name="extras_tool_error_no_overlap">Photos %1$d and %2$d don\'t overlap enough to be joined.</string>
+    <string name="extras_tool_error_too_large">The panorama would be too large. Use fewer photos.</string>
+    <string name="extras_tool_error_size">Photo %1$d is not the same size as the first one.</string>
+    <string name="extras_tool_error_memory">Not enough memory. Use fewer photos.</string>
+    <string name="extras_tool_error_save">Could not save the photo.</string>
+    <string name="extras_tool_error_generic">Something went wrong: %1$s</string>
+    <string name="extras_slow_motion">Slow motion</string>
+    <string name="extras_slow_motion_description">Record at a high frame rate and play back at 30 fps. Uses the camera\'s high-speed mode at the size it supports, usually 1080p or 720p. Slow-motion videos have no sound. If the camera has no high-speed mode, normal video is recorded.</string>
+    <string name="extras_slow_motion_option">%1$d fps (%2$d× slower)</string>
+    <string name="extras_slow_motion_badge">Slow motion %1$d fps</string>
+</resources>

@@ -9,6 +9,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.Exposure
+import androidx.compose.material.icons.filled.Panorama
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,6 +46,10 @@ fun ToolboxScreen(
     onPuzzleClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    fun openExtrasTool(tool: com.geostamp.camera.extras.tools.ExtrasToolsActivity.Tool) {
+        context.startActivity(com.geostamp.camera.extras.tools.ExtrasToolsActivity.intent(context, tool))
+    }
     val items = listOf(
         ToolboxItem(
             titleRes = R.string.lut_creator_title,
@@ -73,6 +80,25 @@ fun ToolboxScreen(
             descriptionRes = R.string.film_library_desc,
             icon = AppIcons.FilterFrames,
             onClick = onFilmLibraryClick
+        ),
+        // GeoStamp: tools for photos already taken.
+        ToolboxItem(
+            titleRes = R.string.extras_tool_focus_stack,
+            descriptionRes = R.string.extras_tool_focus_stack_desc,
+            icon = androidx.compose.material.icons.Icons.Filled.CenterFocusStrong,
+            onClick = { openExtrasTool(com.geostamp.camera.extras.tools.ExtrasToolsActivity.Tool.FOCUS_STACK) }
+        ),
+        ToolboxItem(
+            titleRes = R.string.extras_tool_panorama,
+            descriptionRes = R.string.extras_tool_panorama_desc,
+            icon = androidx.compose.material.icons.Icons.Filled.Panorama,
+            onClick = { openExtrasTool(com.geostamp.camera.extras.tools.ExtrasToolsActivity.Tool.PANORAMA) }
+        ),
+        ToolboxItem(
+            titleRes = R.string.extras_tool_dro,
+            descriptionRes = R.string.extras_tool_dro_desc,
+            icon = androidx.compose.material.icons.Icons.Filled.Exposure,
+            onClick = { openExtrasTool(com.geostamp.camera.extras.tools.ExtrasToolsActivity.Tool.DRO) }
         )
     )
 

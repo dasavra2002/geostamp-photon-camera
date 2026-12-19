@@ -6299,6 +6299,10 @@ object GalleryManager {
      */
     suspend fun saveMetadata(context: Context, photoId: String, metadata: MediaMetadata): Boolean {
         return metadataMutex.withLock {
+            // GeoStamp auto-level: the straighten edit noted at the shutter.
+            val metadata = com.geostamp.camera.extras.AutoLevel.applyTo(
+                metadata, photoId, stillProcessing = photoId in _processingPhotos.value
+            )
             saveMetadataInternal(context, photoId, metadata).also { saved ->
                 if (saved) notifyPhotoMetadataUpdated(photoId, metadata)
             }

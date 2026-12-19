@@ -1221,6 +1221,8 @@ fun SettingsScreen(
                                 .isCurrentCameraSupported,
                         )
                     }
+                    // GeoStamp extras
+                    com.geostamp.camera.extras.ExtrasViewfinderSettings()
                 }
 
                 SettingsPage.FOCUS_LENS -> {
@@ -2013,6 +2015,8 @@ fun SettingsScreen(
                             }
                         )
                     }
+                    // GeoStamp extras
+                    com.geostamp.camera.extras.ExtrasVideoSettings()
                 }
 
                 SettingsPage.PHOTO_MODE -> {
@@ -2160,6 +2164,8 @@ fun SettingsScreen(
                         }
 
                     }
+                    // GeoStamp extras
+                    com.geostamp.camera.extras.ExtrasCaptureSettings()
                 }
 
                 SettingsPage.PROFESSIONAL_MODE -> {
@@ -3122,6 +3128,8 @@ fun SettingsScreen(
                             onActionSelected = { volumeKeyAction = it }
                         )
                     }
+                    // GeoStamp extras
+                    com.geostamp.camera.extras.ExtrasShutterSettings()
                 }
 
                 SettingsPage.DATA_MAINTENANCE -> {

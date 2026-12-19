@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="extras_off">关闭</string>
+
+    <string name="extras_section_viewfinder">曝光与构图辅助</string>
+    <string name="extras_zebra">斑马纹</string>
+    <string name="extras_zebra_description">在预览中用条纹标出最亮的区域，拍摄前即可看到过曝。</string>
+    <string name="extras_zebra_threshold">斑马纹阈值</string>
+    <string name="extras_frame_guide">画幅参考线</string>
+    <string name="extras_frame_guide_description">将预览中计划裁切掉的区域调暗。</string>
+    <string name="extras_frame_guide_off">关闭</string>
+    <string name="extras_ghost">叠影参考</string>
+    <string name="extras_ghost_description">在预览上叠加一张半透明照片，便于在同一地点重复拍摄时对齐。</string>
+    <string name="extras_ghost_source">叠影图片来源</string>
+    <string name="extras_ghost_source_last">最近一张照片</string>
+    <string name="extras_ghost_source_picked">选择的图片</string>
+    <string name="extras_ghost_pick">选择图片</string>
+    <string name="extras_ghost_pick_none">尚未选择图片</string>
+    <string name="extras_ghost_pick_change">点按以选择其他图片</string>
+    <string name="extras_ghost_opacity">叠影不透明度</string>
+
+    <string name="extras_section_capture">间隔拍摄与自动水平</string>
+    <string name="extras_interval">间隔拍摄</string>
+    <string name="extras_interval_description">按下快门后连续拍摄一组照片，每张都有各自的位置水印。再次按下快门即可停止。</string>
+    <string name="extras_interval_every">拍摄间隔</string>
+    <string name="extras_interval_progress">间隔拍摄 %1$d / %2$d</string>
+    <string name="extras_interval_stop">停止间隔拍摄</string>
+    <plurals name="extras_interval_photos">
+        <item quantity="other">%d 张</item>
+    </plurals>
+    <plurals name="extras_seconds">
+        <item quantity="other">%d 秒</item>
+    </plurals>
+    <plurals name="extras_minutes">
+        <item quantity="other">%d 分钟</item>
+    </plurals>
+    <string name="extras_auto_level">自动水平</string>
+    <string name="extras_auto_level_description">按拍摄时手机的倾斜角度自动校正照片并裁去边角，可在照片编辑中撤销。</string>
+
+    <string name="extras_section_shutter">免手动快门</string>
+    <string name="extras_clap_shutter">拍手快门</string>
+    <string name="extras_clap_shutter_description">拍手或打响指时拍照。拍照模式下会使用麦克风。</string>
+    <string name="extras_clap_sensitivity">拍手灵敏度</string>
+    <string name="extras_voice_shutter">声控快门</string>
+    <string name="extras_voice_shutter_description">说出“茄子”或“拍照”时拍照。拍照模式下会使用麦克风和系统语音识别。</string>
+    <string name="extras_voice_shutter_words">茄子,拍照,cheese,capture</string>
+    <string name="extras_remote_buttons">遥控按键</string>
+    <string name="extras_remote_buttons_description">蓝牙快门遥控器、自拍杆和耳机按键可以拍照。</string>
+
+    <string name="extras_section_video">GeoStamp 视频</string>
+    <string name="extras_video_location">在视频中保存位置</string>
+    <string name="extras_video_location_description">将 GPS 位置写入每个视频文件，相册和地图可以显示拍摄地点。</string>
+    <string name="extras_time_lapse">延时摄影</string>
+    <string name="extras_time_lapse_description">每隔一段时间录制一帧，并以正常速度播放。延时视频没有声音。</string>
+    <string name="extras_time_lapse_every">每 %1$s 一帧</string>
+    <string name="extras_time_lapse_fraction">每 %1$.1f 秒一帧</string>
+    <string name="extras_time_lapse_badge">延时 %1$s</string>
+
+    <string name="extras_focus_bracket">对焦包围</string>
+    <string name="extras_focus_bracket_description">按下快门后在不同对焦距离连续拍摄一组照片，便于之后进行景深合成。请先对焦到主体。再次按下快门即可停止。</string>
+    <string name="extras_focus_bracket_range">对焦范围</string>
+    <string name="extras_focus_bracket_around">主体前后</string>
+    <string name="extras_focus_bracket_to_infinity">主体到无穷远</string>
+    <string name="extras_focus_bracket_progress">对焦包围 %1$d / %2$d</string>
+    <!-- 照片工具（工具箱） -->
+    <string name="extras_tool_focus_stack">景深合成</string>
+    <string name="extras_tool_focus_stack_desc">把对焦包围照片合成一张全清晰照片</string>
+    <string name="extras_tool_focus_stack_help">选择同一场景、在不同距离对焦的照片（例如对焦包围）。结果的每个区域取自该处最清晰的照片，并会校正照片之间的轻微手抖。</string>
+    <string name="extras_tool_panorama">全景拼接</string>
+    <string name="extras_tool_panorama_desc">把相互重叠的照片拼成宽幅全景</string>
+    <string name="extras_tool_panorama_help">选择原地转动拍摄的照片，按从一侧到另一侧的顺序选择。相邻照片约重叠三分之一。保持手机水平，边缘处尽量避免移动的物体。</string>
+    <string name="extras_tool_dro">动态范围优化</string>
+    <string name="extras_tool_dro_desc">提亮暗部、压低高光</string>
+    <string name="extras_tool_dro_help">提亮暗处、压暗亮处，同时保留局部对比度。适用于任意 JPEG 或 HEIC 照片。</string>
+    <string name="extras_tool_dro_strength">强度 %1$d%%</string>
+    <string name="extras_tool_back">返回</string>
+    <string name="extras_tool_pick_photos">选择照片</string>
+    <string name="extras_tool_pick_photo">选择照片</string>
+    <string name="extras_tool_run">生成</string>
+    <plurals name="extras_tool_selected">
+        <item quantity="other">已选择 %1$d 张照片</item>
+    </plurals>
+    <string name="extras_tool_need_two">请至少选择两张照片。</string>
+    <string name="extras_tool_working">处理中…</string>
+    <string name="extras_tool_saved">已保存到相册。</string>
+    <string name="extras_tool_result">结果</string>
+    <string name="extras_tool_open">打开</string>
+    <string name="extras_tool_error_no_overlap">第 %1$d 张和第 %2$d 张照片重叠不足，无法拼接。</string>
+    <string name="extras_tool_error_too_large">全景图过大，请减少照片数量。</string>
+    <string name="extras_tool_error_size">第 %1$d 张照片与第一张尺寸不同。</string>
+    <string name="extras_tool_error_memory">内存不足，请减少照片数量。</string>
+    <string name="extras_tool_error_save">无法保存照片。</string>
+    <string name="extras_tool_error_generic">出错了：%1$s</string>
+    <string name="extras_slow_motion">慢动作</string>
+    <string name="extras_slow_motion_description">以高帧率录制，并以 30 fps 播放。使用相机的高速模式及其支持的尺寸（通常为 1080p 或 720p）。慢动作视频没有声音。若相机不支持高速模式，则录制普通视频。</string>
+    <string name="extras_slow_motion_option">%1$d fps（慢 %2$d 倍）</string>
+    <string name="extras_slow_motion_badge">慢动作 %1$d fps</string>
+</resources>
