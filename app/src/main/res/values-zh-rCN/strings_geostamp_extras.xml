@@ -92,7 +92,7 @@
     <string name="extras_tool_error_save">无法保存照片。</string>
     <string name="extras_tool_error_generic">出错了：%1$s</string>
     <string name="extras_slow_motion">慢动作</string>
-    <string name="extras_slow_motion_description">以高帧率录制，并以 30 fps 播放。使用相机的高速模式及其支持的尺寸（通常为 1080p 或 720p）。慢动作视频没有声音。若相机不支持高速模式，则录制普通视频。</string>
+    <string name="extras_slow_motion_description">以高帧率录制，并以 30 fps 播放。60 fps（慢 2 倍）使用普通相机模式和你选择的尺寸。120 和 240 fps 使用相机的高速模式及其支持的尺寸（通常为 1080p 或 720p）。慢动作视频没有声音。若相机无法录制所选帧率，则录制普通视频。</string>
     <string name="extras_slow_motion_option">%1$d fps（慢 %2$d 倍）</string>
     <string name="extras_slow_motion_badge">慢动作 %1$d fps</string>
     <string name="extras_volume_key_action_self_timer">定时 2 秒</string>
@@ -102,4 +102,10 @@
     <string name="geostamp_crash_share">分享报告</string>
     <string name="geostamp_crash_dismiss">关闭</string>
     <string name="geostamp_crash_share_subject">GeoStamp 崩溃报告</string>
+    <string name="extras_slow_motion_stamp">%1$d 倍慢动作</string>
+    <string name="extras_low_light_fps_badge">暗光 %1$d fps</string>
+    <string name="extras_low_light_frame_rate">暗光时降低帧率</string>
+    <string name="extras_low_light_frame_rate_description">光线暗时允许相机把帧率降到一半（不低于 15 fps），让视频更亮、噪点更少。慢动作、延时摄影和手动曝光时不生效。</string>
+    <string name="extras_shutter_angle">快门角度</string>
+    <string name="extras_shutter_angle_description">视频模式下，用角度（180° = 每帧时间的一半）而不是快门速度来显示和设置手动快门。更改帧率时，手动快门保持相同角度。</string>
 </resources>

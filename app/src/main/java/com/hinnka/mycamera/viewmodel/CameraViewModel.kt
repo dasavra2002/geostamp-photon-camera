@@ -788,6 +788,31 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
         }
+        // GeoStamp extras: shutter angle in video mode. Labels follow the frame rate, and a manual
+        // shutter keeps its angle (not its speed) when the frame rate changes.
+        viewModelScope.launch {
+            var previousFps = 0
+            combine(extrasSettings.shutterAngle.flow, state) { enabled, s ->
+                if (enabled && s.captureMode == CaptureMode.VIDEO) s.videoConfig.fps.fps else 0
+            }.distinctUntilChanged().collect { fps ->
+                val current = state.value
+                if (previousFps > 0 && fps > 0 && fps != previousFps && !current.isShutterSpeedAuto) {
+                    val angle = com.geostamp.camera.extras.ShutterAngle.angleOf(current.shutterSpeed, previousFps)
+                    val range = current.getManualShutterSpeedRange()
+                    setShutterSpeed(
+                        com.geostamp.camera.extras.ShutterAngle.exposureNs(angle, fps).coerceIn(range.lower, range.upper)
+                    )
+                }
+                previousFps = fps
+                com.geostamp.camera.extras.ShutterAngle.activeFps = fps
+            }
+        }
+        // GeoStamp extras: the low-light frame rate only changes the repeating request.
+        viewModelScope.launch {
+            extrasSettings.lowLightFrameRate.flow.drop(1).collect {
+                cameraController.refreshVideoFrameRate()
+            }
+        }
     }
     val photoCaptureCapabilities = cameraController.photoCaptureCapabilities
     val livePhotoRecorder get() = cameraController.livePhotoRecorder

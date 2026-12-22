@@ -106,7 +106,7 @@
     <string name="extras_tool_error_save">Could not save the photo.</string>
     <string name="extras_tool_error_generic">Something went wrong: %1$s</string>
     <string name="extras_slow_motion">Slow motion</string>
-    <string name="extras_slow_motion_description">Record at a high frame rate and play back at 30 fps. Uses the camera\'s high-speed mode at the size it supports, usually 1080p or 720p. Slow-motion videos have no sound. If the camera has no high-speed mode, normal video is recorded.</string>
+    <string name="extras_slow_motion_description">Record at a high frame rate and play back at 30 fps. 60 fps (2× slower) works in the normal camera mode at your chosen size. 120 and 240 fps use the camera\'s high-speed mode at the size it supports, usually 1080p or 720p. Slow-motion videos have no sound. If the camera can\'t record the chosen rate, normal video is recorded.</string>
     <string name="extras_slow_motion_option">%1$d fps (%2$d× slower)</string>
     <string name="extras_slow_motion_badge">Slow motion %1$d fps</string>
     <string name="extras_volume_key_action_self_timer">Timer 2s</string>
@@ -116,4 +116,10 @@
     <string name="geostamp_crash_share">Share report</string>
     <string name="geostamp_crash_dismiss">Dismiss</string>
     <string name="geostamp_crash_share_subject">GeoStamp crash report</string>
+    <string name="extras_slow_motion_stamp">%1$d× slow motion</string>
+    <string name="extras_low_light_fps_badge">Low light %1$d fps</string>
+    <string name="extras_low_light_frame_rate">Lower frame rate in low light</string>
+    <string name="extras_low_light_frame_rate_description">Lets the camera drop to as low as half the frame rate (not below 15 fps) in the dark, for brighter, cleaner video. Off during slow motion and time-lapse, and when exposure is set manually.</string>
+    <string name="extras_shutter_angle">Shutter angle</string>
+    <string name="extras_shutter_angle_description">In video mode, show and set the manual shutter as an angle (180° = half of each frame) instead of a speed. A manual shutter keeps its angle when you change the frame rate.</string>
 </resources>

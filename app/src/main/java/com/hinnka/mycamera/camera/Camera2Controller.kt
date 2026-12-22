@@ -1696,6 +1696,7 @@ class Camera2Controller(private val context: Context) {
 
             lastCaptureResult = result
             logVideoCaptureStats(result)
+            if (session === captureSession) updateLowLightFrameRate(result)
             if (session === captureSession && autoYuvPreviewCutover?.let { it.rawTimestampCutoffNs == null } != true) {
                 updateEnginePreviewSource(result)
             }
@@ -1820,6 +1821,27 @@ class Camera2Controller(private val context: Context) {
     }
 
     private var lastAfState: Int? = null
+
+    /** GeoStamp extras: measures the live video frame rate for the low-light badge. */
+    private fun updateLowLightFrameRate(result: TotalCaptureResult) {
+        val state = _state.value
+        val active = state.captureMode == CaptureMode.VIDEO &&
+            state.isAutoExposure &&
+            com.geostamp.camera.extras.LowLightFrameRate.isWanted(context, slowMotion = isSlowMotionActive())
+        com.geostamp.camera.extras.LowLightFrameRate.onFrame(
+            sensorTimestampNs = result.get(CaptureResult.SENSOR_TIMESTAMP) ?: 0L,
+            targetFps = state.videoConfig.fps.fps,
+            active = active,
+        )
+    }
+
+    /** GeoStamp extras: re-applies the video frame rate range after the low-light setting changes. */
+    fun refreshVideoFrameRate() {
+        previewRequestBuilder?.apply {
+            applyExposureSettings(this, _state.value, false)
+            updatePreview()
+        }
+    }
 
     private fun logVideoCaptureStats(result: TotalCaptureResult) {
         if (_state.value.captureMode != CaptureMode.VIDEO) return
@@ -5880,6 +5902,14 @@ class Camera2Controller(private val context: Context) {
         val availableRanges =
             characteristics.readMetadataOrNull(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES) ?: return
 
+        // GeoStamp extras: in low light, let auto exposure drop the frame rate.
+        if (com.geostamp.camera.extras.LowLightFrameRate.isWanted(context, slowMotion = false)) {
+            com.geostamp.camera.extras.LowLightFrameRate.pickRange(availableRanges, targetFps)?.let {
+                builder.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it)
+                return
+            }
+        }
+
         // 寻找完全匹配的固定帧率区间，例如 [60, 60]
         val exactRange = availableRanges.firstOrNull { it.lower == targetFps && it.upper == targetFps }
 
@@ -8513,7 +8543,11 @@ class Camera2Controller(private val context: Context) {
         val started = videoRecorder.startRecording(
             size = outputSize,
             cameraInputSize = cameraInputSize,
-            fps = _state.value.videoConfig.fps.fps,
+            fps = if (isSlowMotionActive()) {
+                com.geostamp.camera.extras.SlowMotion.PLAYBACK_FPS
+            } else {
+                _state.value.videoConfig.fps.fps
+            },
             bitrateMbps = _state.value.videoConfig.bitrate.bitrateMbps,
             codecMime = _state.value.videoConfig.codec.mimeType,
             colorConfig = VideoEncoderColorRequest(
@@ -8606,7 +8640,7 @@ class Camera2Controller(private val context: Context) {
     }
 
     private fun resolveVideoSessionOperatingMode(): Int {
-        if (isSlowMotionActive()) return SessionConfiguration.SESSION_HIGH_SPEED
+        if (isSlowMotionActive() && slowMotion.highSpeed) return SessionConfiguration.SESSION_HIGH_SPEED
         if (!isOppoSuperStabilizationActive()) {
             return SessionConfiguration.SESSION_REGULAR
         }

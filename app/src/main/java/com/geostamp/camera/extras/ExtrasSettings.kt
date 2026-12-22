@@ -76,6 +76,10 @@ class ExtrasSettings private constructor(context: Context) {
     val timeLapseIntervalMs = IntSetting("time_lapse_interval_ms", 0, TIME_LAPSE_RANGE_MS)
     /** Slow motion capture rate (120 or 240 fps); 0 records normal video. */
     val slowMotionFps = IntSetting("slow_motion_fps", 0, 0..240)
+    /** Video: let the camera lower the frame rate in the dark (e.g. 30 to 15-24 fps) for longer exposures. */
+    val lowLightFrameRate = BoolSetting("low_light_frame_rate", false)
+    /** Video: show and set the manual shutter as a shutter angle instead of a speed. */
+    val shutterAngle = BoolSetting("shutter_angle", false)
 
     val intervalEnabled: Boolean get() = intervalCount.value > 1
 

@@ -36,6 +36,13 @@ object GeoStampVideo {
     var current: Stamp? = null
         private set
 
+    /**
+     * Extra last line for the stamp of the recording that starts next, such as "2× slow motion".
+     * Set by the recorder before its first frame; null for none.
+     */
+    @Volatile
+    var extraLine: String? = null
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
 
@@ -52,7 +59,10 @@ object GeoStampVideo {
                     try {
                         val config = GeoStamp.settings.snapshot()
                         val width = PhotoComposer.stampWidthFor(uprightWidth, uprightHeight, config.size)
-                        WatermarkRenderer.render(width, config, GeoStamp.data.value, ZonedDateTime.now(), null, preview = false)
+                        WatermarkRenderer.render(
+                            width, config, GeoStamp.data.value, ZonedDateTime.now(), null,
+                            preview = false, extraLine = extraLine,
+                        )
                             ?.let { Stamp(it, ++version, config.position, config.size) }
                     } catch (e: Exception) {
                         Log.w(TAG, "Could not draw the video stamp", e)
