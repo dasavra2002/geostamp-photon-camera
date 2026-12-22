@@ -340,6 +340,19 @@ object GeoStamp {
     }
 
     /**
+     * File name (without extension) for a video that starts recording at [timeMs], from the
+     * user's naming settings and the live location data. Videos don't use up a photo number,
+     * so the photo number field is left out.
+     */
+    fun videoBaseName(timeMs: Long): String? {
+        if (!isReady) return null
+        val config = settings.snapshot()
+        val time = ZonedDateTime.ofInstant(Instant.ofEpochMilli(timeMs), ZoneId.systemDefault())
+        val values = FileNameValues.from(repo.data.value, config, time, config.number).copy(number = null)
+        return FileNamer.baseName(config.fileNaming, values)
+    }
+
+    /**
      * Adds GPS/time EXIF and the signed capture proof to an exported plain JPEG. Run it after the
      * JPEG and Photon's EXIF are written and before the file is copied to the photo library.
      */
