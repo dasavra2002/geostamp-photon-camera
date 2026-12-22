@@ -60,7 +60,9 @@ enum class VolumeKeyAction {
     NONE,
     CAPTURE,
     EXPOSURE_COMPENSATION,
-    ZOOM
+    ZOOM,
+    /** GeoStamp: either volume key starts a 2-second self-timer, or cancels a running one. */
+    SELF_TIMER
 }
 
 enum class WidgetTheme {

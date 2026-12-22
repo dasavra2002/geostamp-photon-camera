@@ -6391,7 +6391,8 @@ fun VolumeKeyActionSetting(
             VolumeKeyAction.NONE to stringResource(R.string.settings_volume_key_action_none),
             VolumeKeyAction.CAPTURE to stringResource(R.string.settings_volume_key_action_capture),
             VolumeKeyAction.EXPOSURE_COMPENSATION to stringResource(R.string.settings_volume_key_action_exposure),
-            VolumeKeyAction.ZOOM to stringResource(R.string.settings_volume_key_action_zoom)
+            VolumeKeyAction.ZOOM to stringResource(R.string.settings_volume_key_action_zoom),
+            VolumeKeyAction.SELF_TIMER to stringResource(R.string.extras_volume_key_action_self_timer)
         )
 
         // Use a wrapping layout or Row with weight

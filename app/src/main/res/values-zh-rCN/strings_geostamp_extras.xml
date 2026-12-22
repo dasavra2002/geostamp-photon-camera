@@ -95,4 +95,5 @@
     <string name="extras_slow_motion_description">以高帧率录制，并以 30 fps 播放。使用相机的高速模式及其支持的尺寸（通常为 1080p 或 720p）。慢动作视频没有声音。若相机不支持高速模式，则录制普通视频。</string>
     <string name="extras_slow_motion_option">%1$d fps（慢 %2$d 倍）</string>
     <string name="extras_slow_motion_badge">慢动作 %1$d fps</string>
+    <string name="extras_volume_key_action_self_timer">定时 2 秒</string>
 </resources>

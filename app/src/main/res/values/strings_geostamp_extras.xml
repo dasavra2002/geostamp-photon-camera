@@ -109,4 +109,5 @@
     <string name="extras_slow_motion_description">Record at a high frame rate and play back at 30 fps. Uses the camera\'s high-speed mode at the size it supports, usually 1080p or 720p. Slow-motion videos have no sound. If the camera has no high-speed mode, normal video is recorded.</string>
     <string name="extras_slow_motion_option">%1$d fps (%2$d× slower)</string>
     <string name="extras_slow_motion_badge">Slow motion %1$d fps</string>
+    <string name="extras_volume_key_action_self_timer">Timer 2s</string>
 </resources>

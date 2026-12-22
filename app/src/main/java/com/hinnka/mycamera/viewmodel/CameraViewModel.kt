@@ -1767,7 +1767,11 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
 
     // 用于处理音量键连续按下的时间戳，防止抖动和过快响应
     private var lastVolumeKeyEventTime = 0L
+
+    /** GeoStamp: the running self-timer countdown, so the volume-key self-timer can cancel it. */
+    private var selfTimerJob: Job? = null
     private val VOLUME_KEY_DEBOUNCE_TIME = 200L // 毫秒
+    private val VOLUME_KEY_SELF_TIMER_SECONDS = 2
 
     private var hasAppliedDefaultFocalLength = false
 
@@ -3442,7 +3446,13 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun capture() {
+    fun capture() = capture(timerOverrideSeconds = null)
+
+    /**
+     * @param timerOverrideSeconds self-timer length to use instead of the top-bar timer
+     * (the volume-key self-timer), or null to use the top-bar timer.
+     */
+    private fun capture(timerOverrideSeconds: Int?) {
         if (state.value.captureMode == CaptureMode.VIDEO) {
             if (state.value.videoRecordingState.isProcessing) {
                 return
@@ -3480,7 +3490,11 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         applyCaptureLocation()
 
         // Interval shots skip the self-timer; it ran once before the first shot.
-        val timerSeconds = if (intervalShooter.isFiring || focusBracketShooter.isFiring) 0 else state.value.timerSeconds
+        val timerSeconds = if (intervalShooter.isFiring || focusBracketShooter.isFiring) {
+            0
+        } else {
+            timerOverrideSeconds ?: state.value.timerSeconds
+        }
 
         // 检查 VIP 权限
         val currentLut = getLutInfo(currentLutLook.value.id)
@@ -3491,13 +3505,17 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
 
         if (timerSeconds > 0) {
             // 延时拍摄：开始倒计时
-            viewModelScope.launch {
-                for (i in timerSeconds downTo 1) {
-                    cameraController.setCountdownValue(i)
-                    delay(1000)
+            selfTimerJob?.cancel()
+            selfTimerJob = viewModelScope.launch {
+                try {
+                    for (i in timerSeconds downTo 1) {
+                        cameraController.setCountdownValue(i)
+                        delay(1000)
+                    }
+                } finally {
+                    cameraController.setCountdownValue(0)
                 }
                 // 倒计时结束，拍照
-                cameraController.setCountdownValue(0)
                 submitPhotoCapture()
             }
         } else {
@@ -5336,7 +5354,31 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                 handleVolumeZoom(isUp)
                 true
             }
+
+            VolumeKeyAction.SELF_TIMER -> {
+                handleVolumeSelfTimer()
+                true
+            }
         }
+    }
+
+    /**
+     * GeoStamp: a volume key press starts a 2-second self-timer through the normal shutter path,
+     * or cancels the countdown when one is already running. In video mode it starts or stops
+     * recording like the shutter button.
+     */
+    private fun handleVolumeSelfTimer() {
+        val running = selfTimerJob
+        if (running?.isActive == true) {
+            running.cancel()
+            selfTimerJob = null
+            return
+        }
+        if (state.value.captureMode == CaptureMode.VIDEO) {
+            capture()
+            return
+        }
+        capture(timerOverrideSeconds = VOLUME_KEY_SELF_TIMER_SECONDS)
     }
 
     /**
