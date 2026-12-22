@@ -110,4 +110,10 @@
     <string name="extras_slow_motion_option">%1$d fps (%2$d× slower)</string>
     <string name="extras_slow_motion_badge">Slow motion %1$d fps</string>
     <string name="extras_volume_key_action_self_timer">Timer 2s</string>
+    <string name="geostamp_crash_title">GeoStamp closed unexpectedly</string>
+    <string name="geostamp_crash_message">The app crashed last time. A report was saved on this phone. You can view it, or share it with the developer to help fix the problem. Nothing is sent unless you share it.</string>
+    <string name="geostamp_crash_view">View</string>
+    <string name="geostamp_crash_share">Share report</string>
+    <string name="geostamp_crash_dismiss">Dismiss</string>
+    <string name="geostamp_crash_share_subject">GeoStamp crash report</string>
 </resources>

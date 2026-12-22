@@ -96,4 +96,10 @@
     <string name="extras_slow_motion_option">%1$d fps（慢 %2$d 倍）</string>
     <string name="extras_slow_motion_badge">慢动作 %1$d fps</string>
     <string name="extras_volume_key_action_self_timer">定时 2 秒</string>
+    <string name="geostamp_crash_title">GeoStamp 意外关闭</string>
+    <string name="geostamp_crash_message">应用上次崩溃了，报告已保存在本机。你可以查看报告，或分享给开发者帮助修复问题。除非你主动分享，否则不会发送任何内容。</string>
+    <string name="geostamp_crash_view">查看</string>
+    <string name="geostamp_crash_share">分享报告</string>
+    <string name="geostamp_crash_dismiss">关闭</string>
+    <string name="geostamp_crash_share_subject">GeoStamp 崩溃报告</string>
 </resources>
