@@ -171,6 +171,8 @@ object VideoMediaStoreWriter {
     }
 
     private fun buildFileName(dateTakenMs: Long): String {
+        // GeoStamp: videos follow the user's file naming pattern too.
+        com.geostamp.camera.photon.GeoStamp.videoBaseName(dateTakenMs)?.let { return "$it.mp4" }
         return "PhotonCamera_${
             SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(dateTakenMs))
         }.mp4"

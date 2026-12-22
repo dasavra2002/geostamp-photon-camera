@@ -83,7 +83,8 @@ fun FileNameSettingsCard(settings: StampSettings, data: StampData) {
             )
             Text(
                 (if (sampleLocation) "Using a sample location until GPS has a fix. " else "") +
-                    "Fields without a value are skipped. If two photos get the same name, a number is added.",
+                    "Fields without a value are skipped. If two photos get the same name, a number is added. " +
+                    "Videos are named the same way, without the photo number.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
