@@ -5335,6 +5335,13 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
      * 处理音量键按下
      * @return 是否消费了该事件
      */
+    /** GeoStamp extras: marks the current moment of the running video recording. */
+    fun addVideoBookmark() {
+        val recording = state.value.videoRecordingState
+        if (!recording.isRecording || recording.isPaused) return
+        com.geostamp.camera.extras.VideoBookmarks.add(recording.elapsedMs)
+    }
+
     /** GeoStamp: a Bluetooth remote or headset button pressed the shutter. */
     fun handleRemoteShutterKey(): Boolean {
         if (!state.value.isPreviewActive) return false

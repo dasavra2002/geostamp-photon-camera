@@ -122,4 +122,6 @@
     <string name="extras_low_light_frame_rate_description">Lets the camera drop to as low as half the frame rate (not below 15 fps) in the dark, for brighter, cleaner video. Off during slow motion and time-lapse, and when exposure is set manually.</string>
     <string name="extras_shutter_angle">Shutter angle</string>
     <string name="extras_shutter_angle_description">In video mode, show and set the manual shutter as an angle (180° = half of each frame) instead of a speed. A manual shutter keeps its angle when you change the frame rate.</string>
+    <string name="extras_video_tag">Tag</string>
+    <string name="extras_video_tag_count">Tag (%1$d)</string>
 </resources>

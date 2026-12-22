@@ -8577,6 +8577,7 @@ class Camera2Controller(private val context: Context) {
             }
         ) { uri ->
             PLog.i(TAG, "Video saved: $uri")
+            com.geostamp.camera.extras.VideoBookmarks.finish(context, uri)
             val completeRecording = Runnable {
                 _state.value = _state.value.copy(videoRecordingState = VideoRecordingState())
                 if (cameraDevice != null && previewSurface != null) {
@@ -8589,6 +8590,7 @@ class Camera2Controller(private val context: Context) {
         if (!started) {
             return
         }
+        com.geostamp.camera.extras.VideoBookmarks.start(speedFactor = videoPlaybackSpeedFactor())
         _state.value = _state.value.copy(
             videoRecordingState = VideoRecordingState(isRecording = true, elapsedMs = 0L)
         )
@@ -8607,6 +8609,19 @@ class Camera2Controller(private val context: Context) {
 
     // GeoStamp extras: slow motion records through a constrained high-speed session.
     private val slowMotion = com.geostamp.camera.extras.SlowMotion(context)
+
+    /** Playback time per recording time for the clip being recorded (slow motion > 1, time-lapse < 1). */
+    private fun videoPlaybackSpeedFactor(): Double {
+        if (isSlowMotionActive()) {
+            return slowMotion.activeFps.toDouble() / com.geostamp.camera.extras.SlowMotion.PLAYBACK_FPS
+        }
+        val intervalNs = com.geostamp.camera.extras.VideoExtras.timeLapseIntervalNs(context)
+        if (intervalNs > 0L) {
+            val frameNs = 1_000_000_000.0 / _state.value.videoConfig.fps.fps.coerceAtLeast(1)
+            return frameNs / intervalNs
+        }
+        return 1.0
+    }
 
     /** True while video mode is set up for high-speed capture at [SlowMotion.activeFps]. */
     private fun isSlowMotionActive(): Boolean {

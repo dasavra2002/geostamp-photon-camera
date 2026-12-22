@@ -108,4 +108,6 @@
     <string name="extras_low_light_frame_rate_description">光线暗时允许相机把帧率降到一半（不低于 15 fps），让视频更亮、噪点更少。慢动作、延时摄影和手动曝光时不生效。</string>
     <string name="extras_shutter_angle">快门角度</string>
     <string name="extras_shutter_angle_description">视频模式下，用角度（180° = 每帧时间的一半）而不是快门速度来显示和设置手动快门。更改帧率时，手动快门保持相同角度。</string>
+    <string name="extras_video_tag">标记</string>
+    <string name="extras_video_tag_count">标记 (%1$d)</string>
 </resources>
