@@ -80,6 +80,8 @@ class ExtrasSettings private constructor(context: Context) {
     val lowLightFrameRate = BoolSetting("low_light_frame_rate", false)
     /** Video: show and set the manual shutter as a shutter angle instead of a speed. */
     val shutterAngle = BoolSetting("shutter_angle", false)
+    /** Video: SDR, or HLG / HDR10 straight from the camera where the phone supports it. */
+    val videoDynamicRange = EnumSetting("video_dynamic_range", VideoDynamicRange.SDR, VideoDynamicRange.entries)
 
     val intervalEnabled: Boolean get() = intervalCount.value > 1
 

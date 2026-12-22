@@ -333,6 +333,20 @@ fun ExtrasVideoSettings() {
 
         ExtrasDivider()
 
+        val dynamicRange by settings.videoDynamicRange.flow.collectAsState()
+        val rangeLabels = VideoDynamicRange.entries.associateWith { stringResource(it.labelRes) }
+        DropdownSettingItem(
+            title = stringResource(R.string.extras_video_dynamic_range),
+            description = stringResource(R.string.extras_video_dynamic_range_description),
+            value = rangeLabels.getValue(dynamicRange),
+            options = rangeLabels.values.toList(),
+            isLoading = false,
+            onExpanded = {},
+            onOptionSelected = { label -> settings.videoDynamicRange.value = rangeLabels.entries.first { it.value == label }.key },
+        )
+
+        ExtrasDivider()
+
         val lowLight by settings.lowLightFrameRate.flow.collectAsState()
         SwitchSettingItem(
             title = stringResource(R.string.extras_low_light_frame_rate),

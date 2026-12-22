@@ -2,16 +2,21 @@ package com.hinnka.mycamera.video
 
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
+import com.hinnka.mycamera.utils.PLog
 import com.hinnka.mycamera.raw.ColorSpace
 
 enum class VideoEncodedColorPipeline {
     SDR_DISPLAY,
-    CUSTOM_LOG
+    CUSTOM_LOG,
+    /** GeoStamp: 10-bit HLG/PQ frames from the camera copied to the encoder unchanged. */
+    HDR_PASSTHROUGH
 }
 
 data class VideoEncoderColorRequest(
     val logProfile: VideoLogProfile = VideoLogProfile.OFF,
-    val hasActiveLut: Boolean = false
+    val hasActiveLut: Boolean = false,
+    /** GeoStamp: HDR recording; the camera session must deliver the matching 10-bit profile. */
+    val dynamicRange: com.geostamp.camera.extras.VideoDynamicRange = com.geostamp.camera.extras.VideoDynamicRange.SDR
 )
 
 data class VideoEncoderColorConfig(
@@ -21,6 +26,8 @@ data class VideoEncoderColorConfig(
     val colorRange: Int = MediaFormat.COLOR_RANGE_LIMITED,
     val codecProfile: Int? = null,
     val prefer10BitInputSurface: Boolean = false,
+    /** CTA-861.3 static HDR metadata (HDR10), or null. */
+    val hdrStaticInfo: java.nio.ByteBuffer? = null,
     val debugName: String
 ) {
     fun applyTo(format: MediaFormat) {
@@ -28,6 +35,7 @@ data class VideoEncoderColorConfig(
         colorTransfer?.let { format.setInteger(MediaFormat.KEY_COLOR_TRANSFER, it) }
         format.setInteger(MediaFormat.KEY_COLOR_RANGE, colorRange)
         codecProfile?.let { format.setInteger(MediaFormat.KEY_PROFILE, it) }
+        hdrStaticInfo?.let { format.setByteBuffer(MediaFormat.KEY_HDR_STATIC_INFO, it.duplicate()) }
     }
 
     companion object {
@@ -50,6 +58,10 @@ fun resolveVideoEncoderColorConfig(
     codecMime: String,
     request: VideoEncoderColorRequest
 ): VideoEncoderColorConfig {
+    if (request.dynamicRange != com.geostamp.camera.extras.VideoDynamicRange.SDR) {
+        com.geostamp.camera.extras.VideoHdr.encoderConfig(codecInfo, codecMime, request.dynamicRange)?.let { return it }
+        PLog.w("VideoEncoderColorConfig", "${request.dynamicRange.name} not supported by ${codecInfo.name}; encoding SDR")
+    }
     val customLogRequested = request.logProfile.isEnabled && !request.hasActiveLut
     if (!customLogRequested) {
         val debugName = if (request.logProfile.isEnabled && request.hasActiveLut) {

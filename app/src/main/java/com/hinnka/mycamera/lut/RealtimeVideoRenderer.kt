@@ -109,7 +109,12 @@ class RealtimeVideoRenderer(
         get() = softLightEnabled || highlightDiffusionEnabled || finalFilmGrainEnabled
     private val softLightGl = SoftLightGl(TAG)
     // GeoStamp: the location stamp burned into every recorded frame.
-    private val geoStampGl = com.geostamp.camera.photon.VideoStampGl()
+    private val geoStampGl = com.geostamp.camera.photon.VideoStampGl(
+        com.geostamp.camera.extras.VideoHdr.stampTransfer(encoderColorConfig)
+    )
+    // GeoStamp: HDR video copies the camera's 10-bit HLG/PQ frames without SDR colour processing.
+    private val hdrPassthrough = encoderColorConfig.pipeline == VideoEncodedColorPipeline.HDR_PASSTHROUGH
+    private val hdrPassthroughGl = com.geostamp.camera.extras.HdrPassthroughGl()
 
     /** Rotation the video file will carry, so the stamp can be drawn upright for playback. */
     @Volatile
@@ -318,7 +323,26 @@ class RealtimeVideoRenderer(
             firstPassMvpMatrix
         }
 
-        timing.gpu("color.draw") {
+        if (hdrPassthrough) timing.gpu("hdr.copy") {
+            val positions = vertexBuffer
+            val textureCoordinates = textureCoordinateBuffer
+            val indices = indexBuffer
+            if (positions != null && textureCoordinates != null && indices != null) {
+                hdrPassthroughGl.draw(
+                    textureTarget = sourceTextureTarget,
+                    textureId = sourceTextureId,
+                    stMatrix = sourceStMatrix,
+                    cropRect = sourceCropRect,
+                    mvpMatrix = frameMvpMatrix,
+                    width = encoderOutputSize.width,
+                    height = encoderOutputSize.height,
+                    positions = positions,
+                    textureCoordinates = textureCoordinates,
+                    indices = indices,
+                    indexCount = Shaders.DRAW_ORDER.size,
+                )
+            }
+        } else timing.gpu("color.draw") {
             val firstLayer = layers.first()
             val postProcess = postProcessEnabled
             val firstTargetFbo = if (layers.size > 1 || postProcess) intermediateFboId else 0
@@ -1095,6 +1119,7 @@ class RealtimeVideoRenderer(
             makeCurrent()
         }
         geoStampGl.release()
+        hdrPassthroughGl.release()
         cameraSurfaceTexture?.setOnFrameAvailableListener(null)
         cameraSurface?.release()
         cameraSurface = null

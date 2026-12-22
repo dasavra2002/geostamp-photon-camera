@@ -807,6 +807,14 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                 com.geostamp.camera.extras.ShutterAngle.activeFps = fps
             }
         }
+        // GeoStamp extras: HDR video changes the session's output profiles, so reopen the camera.
+        viewModelScope.launch {
+            extrasSettings.videoDynamicRange.flow.drop(1).collect {
+                if (state.value.captureMode == CaptureMode.VIDEO && !state.value.videoRecordingState.isRecording) {
+                    reopenCamera()
+                }
+            }
+        }
         // GeoStamp extras: the low-light frame rate only changes the repeating request.
         viewModelScope.launch {
             extrasSettings.lowLightFrameRate.flow.drop(1).collect {
