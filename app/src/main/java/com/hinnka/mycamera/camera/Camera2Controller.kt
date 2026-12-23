@@ -1696,6 +1696,7 @@ class Camera2Controller(private val context: Context) {
 
             lastCaptureResult = result
             logVideoCaptureStats(result)
+            if (session === captureSession) updateLowLightFrameRate(result)
             if (session === captureSession && autoYuvPreviewCutover?.let { it.rawTimestampCutoffNs == null } != true) {
                 updateEnginePreviewSource(result)
             }
@@ -1820,6 +1821,27 @@ class Camera2Controller(private val context: Context) {
     }
 
     private var lastAfState: Int? = null
+
+    /** GeoStamp extras: measures the live video frame rate for the low-light badge. */
+    private fun updateLowLightFrameRate(result: TotalCaptureResult) {
+        val state = _state.value
+        val active = state.captureMode == CaptureMode.VIDEO &&
+            state.isAutoExposure &&
+            com.geostamp.camera.extras.LowLightFrameRate.isWanted(context, slowMotion = isSlowMotionActive())
+        com.geostamp.camera.extras.LowLightFrameRate.onFrame(
+            sensorTimestampNs = result.get(CaptureResult.SENSOR_TIMESTAMP) ?: 0L,
+            targetFps = state.videoConfig.fps.fps,
+            active = active,
+        )
+    }
+
+    /** GeoStamp extras: re-applies the video frame rate range after the low-light setting changes. */
+    fun refreshVideoFrameRate() {
+        previewRequestBuilder?.apply {
+            applyExposureSettings(this, _state.value, false)
+            updatePreview()
+        }
+    }
 
     private fun logVideoCaptureStats(result: TotalCaptureResult) {
         if (_state.value.captureMode != CaptureMode.VIDEO) return
@@ -3976,11 +3998,16 @@ class Camera2Controller(private val context: Context) {
                         "oppoSuperStabilization=${isOppoSuperStabilizationActive()}, " +
                         "lensFacing=${if (isCurrentCameraFrontFacing()) "front" else "rear"}"
                 )
+                val dynamicRange = resolveSessionDynamicRange()
                 val sessionConfig = SessionConfiguration(
                     sessionOperatingMode,
                     buildList {
-                        add(createOutputConfiguration(surface))
-                        videoSurface?.let { add(createOutputConfiguration(it)) }
+                        add(createOutputConfiguration(surface).also { applyDynamicRange(it, dynamicRange, preview = true) })
+                        videoSurface?.let {
+                            add(createOutputConfiguration(it).also { config ->
+                                applyDynamicRange(config, dynamicRange, preview = false)
+                            })
+                        }
                     },
                     Executor { handler.post(it) },
                     object : CameraCaptureSession.StateCallback() {
@@ -5879,6 +5906,14 @@ class Camera2Controller(private val context: Context) {
         val characteristics = getActiveOpenCameraCharacteristics() ?: return
         val availableRanges =
             characteristics.readMetadataOrNull(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES) ?: return
+
+        // GeoStamp extras: in low light, let auto exposure drop the frame rate.
+        if (com.geostamp.camera.extras.LowLightFrameRate.isWanted(context, slowMotion = false)) {
+            com.geostamp.camera.extras.LowLightFrameRate.pickRange(availableRanges, targetFps)?.let {
+                builder.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it)
+                return
+            }
+        }
 
         // 寻找完全匹配的固定帧率区间，例如 [60, 60]
         val exactRange = availableRanges.firstOrNull { it.lower == targetFps && it.upper == targetFps }
@@ -8498,8 +8533,11 @@ class Camera2Controller(private val context: Context) {
             !monitorOnly && logProfile.matchesLut(it.curve, it.colorSpace)
         }
         val recordingRecipe = creativeRecipeParams.takeUnless { monitorOnly }
+        val hdrRange = sessionDynamicRange
+        val isHdr = hdrRange != com.geostamp.camera.extras.VideoDynamicRange.SDR
         val colorLayers = buildList {
-            if (recordingLut != null || recordingRecipe?.isDefault() == false) {
+            // Looks and LUTs are made for SDR; HDR recordings keep the camera's own HDR picture.
+            if (!isHdr && (recordingLut != null || recordingRecipe?.isDefault() == false)) {
                 add(VideoColorEffectLayer(recordingLut, recordingRecipe))
             }
         }
@@ -8513,13 +8551,25 @@ class Camera2Controller(private val context: Context) {
         val started = videoRecorder.startRecording(
             size = outputSize,
             cameraInputSize = cameraInputSize,
-            fps = _state.value.videoConfig.fps.fps,
+            fps = if (isSlowMotionActive()) {
+                com.geostamp.camera.extras.SlowMotion.PLAYBACK_FPS
+            } else {
+                _state.value.videoConfig.fps.fps
+            },
             bitrateMbps = _state.value.videoConfig.bitrate.bitrateMbps,
-            codecMime = _state.value.videoConfig.codec.mimeType,
-            colorConfig = VideoEncoderColorRequest(
-                logProfile = logProfile,
-                hasActiveLut = recordingLut != null && (recordingRecipe?.lutIntensity ?: 1f) > 0f
-            ),
+            codecMime = if (isHdr) {
+                com.geostamp.camera.extras.VideoHdr.codecMime(hdrRange)
+            } else {
+                _state.value.videoConfig.codec.mimeType
+            },
+            colorConfig = if (isHdr) {
+                VideoEncoderColorRequest(dynamicRange = hdrRange)
+            } else {
+                VideoEncoderColorRequest(
+                    logProfile = logProfile,
+                    hasActiveLut = recordingLut != null && (recordingRecipe?.lutIntensity ?: 1f) > 0f
+                )
+            },
             colorLayers = colorLayers,
             cameraTimestampSource = getActiveOpenCameraCharacteristics()
                 ?.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE)
@@ -8543,6 +8593,7 @@ class Camera2Controller(private val context: Context) {
             }
         ) { uri ->
             PLog.i(TAG, "Video saved: $uri")
+            com.geostamp.camera.extras.VideoBookmarks.finish(context, uri)
             val completeRecording = Runnable {
                 _state.value = _state.value.copy(videoRecordingState = VideoRecordingState())
                 if (cameraDevice != null && previewSurface != null) {
@@ -8555,6 +8606,7 @@ class Camera2Controller(private val context: Context) {
         if (!started) {
             return
         }
+        com.geostamp.camera.extras.VideoBookmarks.start(speedFactor = videoPlaybackSpeedFactor())
         _state.value = _state.value.copy(
             videoRecordingState = VideoRecordingState(isRecording = true, elapsedMs = 0L)
         )
@@ -8573,6 +8625,59 @@ class Camera2Controller(private val context: Context) {
 
     // GeoStamp extras: slow motion records through a constrained high-speed session.
     private val slowMotion = com.geostamp.camera.extras.SlowMotion(context)
+
+    // GeoStamp extras: dynamic range of the current video session (HLG/HDR10 or SDR).
+    @Volatile
+    private var sessionDynamicRange = com.geostamp.camera.extras.VideoDynamicRange.SDR
+
+    private fun resolveSessionDynamicRange(): com.geostamp.camera.extras.VideoDynamicRange {
+        val characteristics = getActiveOpenCameraCharacteristics()
+        val wanted = com.geostamp.camera.extras.ExtrasSettings.get(context).videoDynamicRange.value
+        val range = if (characteristics == null) {
+            com.geostamp.camera.extras.VideoDynamicRange.SDR
+        } else {
+            com.geostamp.camera.extras.VideoHdr.resolve(
+                wanted = wanted,
+                characteristics = characteristics,
+                oesInput = _state.value.videoConfig.effectiveInputMode == VideoInputMode.OES,
+                enhancedStabilization = shouldUseVideoEnhancedStabilization(),
+                slowMotion = isSlowMotionActive(),
+            )
+        }
+        sessionDynamicRange = range
+        com.geostamp.camera.extras.VideoHdr.setActive(range)
+        return range
+    }
+
+    /** Sets the 10-bit profile on a video session output; the viewfinder stays SDR where allowed. */
+    private fun applyDynamicRange(
+        config: OutputConfiguration,
+        range: com.geostamp.camera.extras.VideoDynamicRange,
+        preview: Boolean,
+    ) {
+        if (range == com.geostamp.camera.extras.VideoDynamicRange.SDR) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val characteristics = getActiveOpenCameraCharacteristics() ?: return
+        val profile = if (preview) {
+            com.geostamp.camera.extras.VideoHdr.previewProfile(characteristics, range)
+        } else {
+            com.geostamp.camera.extras.VideoHdr.cameraProfile(range)
+        } ?: return
+        config.setDynamicRangeProfile(profile)
+    }
+
+    /** Playback time per recording time for the clip being recorded (slow motion > 1, time-lapse < 1). */
+    private fun videoPlaybackSpeedFactor(): Double {
+        if (isSlowMotionActive()) {
+            return slowMotion.activeFps.toDouble() / com.geostamp.camera.extras.SlowMotion.PLAYBACK_FPS
+        }
+        val intervalNs = com.geostamp.camera.extras.VideoExtras.timeLapseIntervalNs(context)
+        if (intervalNs > 0L) {
+            val frameNs = 1_000_000_000.0 / _state.value.videoConfig.fps.fps.coerceAtLeast(1)
+            return frameNs / intervalNs
+        }
+        return 1.0
+    }
 
     /** True while video mode is set up for high-speed capture at [SlowMotion.activeFps]. */
     private fun isSlowMotionActive(): Boolean {
@@ -8606,7 +8711,7 @@ class Camera2Controller(private val context: Context) {
     }
 
     private fun resolveVideoSessionOperatingMode(): Int {
-        if (isSlowMotionActive()) return SessionConfiguration.SESSION_HIGH_SPEED
+        if (isSlowMotionActive() && slowMotion.highSpeed) return SessionConfiguration.SESSION_HIGH_SPEED
         if (!isOppoSuperStabilizationActive()) {
             return SessionConfiguration.SESSION_REGULAR
         }

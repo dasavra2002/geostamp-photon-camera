@@ -1787,6 +1787,16 @@ fun CameraScreen(
                             )
                         }
 
+                        // GeoStamp: Tag button to bookmark moments while filming.
+                        if (state.captureMode == CaptureMode.VIDEO && state.videoRecordingState.isRecording) {
+                            com.geostamp.camera.extras.VideoTagButton(
+                                onTag = { viewModel.addVideoBookmark() },
+                                modifier = Modifier
+                                    .padding(end = 12.dp)
+                                    .align(Alignment.CenterEnd)
+                            )
+                        }
+
                         // GeoStamp: focus bracket progress (tap to stop).
                         focusBracketProgress?.let { progress ->
                             IntervalProgressBadge(

@@ -29,6 +29,7 @@ class MyCameraApplication : Application() {
         super.onCreate()
         StartupTrace.mark("Application.onCreate start")
         instance = this
+        com.geostamp.camera.photon.CrashReports.install(this)
         StartupTrace.measure("BuglyHelper.init") {
             BuglyHelper.init(this)
         }

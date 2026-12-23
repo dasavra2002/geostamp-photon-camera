@@ -92,7 +92,29 @@
     <string name="extras_tool_error_save">无法保存照片。</string>
     <string name="extras_tool_error_generic">出错了：%1$s</string>
     <string name="extras_slow_motion">慢动作</string>
-    <string name="extras_slow_motion_description">以高帧率录制，并以 30 fps 播放。使用相机的高速模式及其支持的尺寸（通常为 1080p 或 720p）。慢动作视频没有声音。若相机不支持高速模式，则录制普通视频。</string>
+    <string name="extras_slow_motion_description">以高帧率录制，并以 30 fps 播放。60 fps（慢 2 倍）使用普通相机模式和你选择的尺寸。120 和 240 fps 使用相机的高速模式及其支持的尺寸（通常为 1080p 或 720p）。慢动作视频没有声音。若相机无法录制所选帧率，则录制普通视频。</string>
     <string name="extras_slow_motion_option">%1$d fps（慢 %2$d 倍）</string>
     <string name="extras_slow_motion_badge">慢动作 %1$d fps</string>
+    <string name="extras_volume_key_action_self_timer">定时 2 秒</string>
+    <string name="geostamp_crash_title">GeoStamp 意外关闭</string>
+    <string name="geostamp_crash_message">应用上次崩溃了，报告已保存在本机。你可以查看报告，或分享给开发者帮助修复问题。除非你主动分享，否则不会发送任何内容。</string>
+    <string name="geostamp_crash_view">查看</string>
+    <string name="geostamp_crash_share">分享报告</string>
+    <string name="geostamp_crash_dismiss">关闭</string>
+    <string name="geostamp_crash_share_subject">GeoStamp 崩溃报告</string>
+    <string name="extras_slow_motion_stamp">%1$d 倍慢动作</string>
+    <string name="extras_low_light_fps_badge">暗光 %1$d fps</string>
+    <string name="extras_low_light_frame_rate">暗光时降低帧率</string>
+    <string name="extras_low_light_frame_rate_description">光线暗时允许相机把帧率降到一半（不低于 15 fps），让视频更亮、噪点更少。慢动作、延时摄影和手动曝光时不生效。</string>
+    <string name="extras_shutter_angle">快门角度</string>
+    <string name="extras_shutter_angle_description">视频模式下，用角度（180° = 每帧时间的一半）而不是快门速度来显示和设置手动快门。更改帧率时，手动快门保持相同角度。</string>
+    <string name="extras_video_tag">标记</string>
+    <string name="extras_video_tag_count">标记 (%1$d)</string>
+    <string name="extras_video_dynamic_range">动态范围</string>
+    <string name="extras_video_dynamic_range_description">HLG、HDR10、HDR10+ 和杜比视界直接使用相机的 HDR 输出录制 10 位 HDR 视频。HDR10+ 会附加应用在录制时测量的场景亮度数据。杜比视界（Profile 8.4）需要手机厂商的杜比视界编码器。需要 Android 13 或更高版本，且相机和编码器支持该模式，否则录制 SDR。HDR 视频不应用风格、LUT、Log 和胶片效果，增强防抖和慢动作时也不使用 HDR。</string>
+    <string name="extras_video_dynamic_range_sdr">SDR</string>
+    <string name="extras_video_dynamic_range_hlg">HDR (HLG)</string>
+    <string name="extras_video_dynamic_range_hdr10">HDR10</string>
+    <string name="extras_video_dynamic_range_hdr10_plus">HDR10+</string>
+    <string name="extras_video_dynamic_range_dolby_vision">杜比视界</string>
 </resources>

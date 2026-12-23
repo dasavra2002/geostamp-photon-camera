@@ -106,7 +106,29 @@
     <string name="extras_tool_error_save">Could not save the photo.</string>
     <string name="extras_tool_error_generic">Something went wrong: %1$s</string>
     <string name="extras_slow_motion">Slow motion</string>
-    <string name="extras_slow_motion_description">Record at a high frame rate and play back at 30 fps. Uses the camera\'s high-speed mode at the size it supports, usually 1080p or 720p. Slow-motion videos have no sound. If the camera has no high-speed mode, normal video is recorded.</string>
+    <string name="extras_slow_motion_description">Record at a high frame rate and play back at 30 fps. 60 fps (2× slower) works in the normal camera mode at your chosen size. 120 and 240 fps use the camera\'s high-speed mode at the size it supports, usually 1080p or 720p. Slow-motion videos have no sound. If the camera can\'t record the chosen rate, normal video is recorded.</string>
     <string name="extras_slow_motion_option">%1$d fps (%2$d× slower)</string>
     <string name="extras_slow_motion_badge">Slow motion %1$d fps</string>
+    <string name="extras_volume_key_action_self_timer">Timer 2s</string>
+    <string name="geostamp_crash_title">GeoStamp closed unexpectedly</string>
+    <string name="geostamp_crash_message">The app crashed last time. A report was saved on this phone. You can view it, or share it with the developer to help fix the problem. Nothing is sent unless you share it.</string>
+    <string name="geostamp_crash_view">View</string>
+    <string name="geostamp_crash_share">Share report</string>
+    <string name="geostamp_crash_dismiss">Dismiss</string>
+    <string name="geostamp_crash_share_subject">GeoStamp crash report</string>
+    <string name="extras_slow_motion_stamp">%1$d× slow motion</string>
+    <string name="extras_low_light_fps_badge">Low light %1$d fps</string>
+    <string name="extras_low_light_frame_rate">Lower frame rate in low light</string>
+    <string name="extras_low_light_frame_rate_description">Lets the camera drop to as low as half the frame rate (not below 15 fps) in the dark, for brighter, cleaner video. Off during slow motion and time-lapse, and when exposure is set manually.</string>
+    <string name="extras_shutter_angle">Shutter angle</string>
+    <string name="extras_shutter_angle_description">In video mode, show and set the manual shutter as an angle (180° = half of each frame) instead of a speed. A manual shutter keeps its angle when you change the frame rate.</string>
+    <string name="extras_video_tag">Tag</string>
+    <string name="extras_video_tag_count">Tag (%1$d)</string>
+    <string name="extras_video_dynamic_range">Dynamic range</string>
+    <string name="extras_video_dynamic_range_description">HLG, HDR10, HDR10+ and Dolby Vision record 10-bit HDR video straight from the camera\'s HDR output. HDR10+ adds scene brightness data the app measures while recording. Dolby Vision (profile 8.4) needs the phone maker\'s Dolby Vision encoder. Needs Android 13 or later and a camera and encoder that support the mode, otherwise SDR is recorded. Looks, LUTs, Log and film effects are not applied to HDR videos, and HDR is not used with enhanced stabilization or slow motion.</string>
+    <string name="extras_video_dynamic_range_sdr">SDR</string>
+    <string name="extras_video_dynamic_range_hlg">HDR (HLG)</string>
+    <string name="extras_video_dynamic_range_hdr10">HDR10</string>
+    <string name="extras_video_dynamic_range_hdr10_plus">HDR10+</string>
+    <string name="extras_video_dynamic_range_dolby_vision">Dolby Vision</string>
 </resources>

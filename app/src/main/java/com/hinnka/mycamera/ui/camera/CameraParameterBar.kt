@@ -258,6 +258,8 @@ private fun PhotoParameterTitle(
 }
 
 internal fun formatShutterSpeedValue(value: Long): String {
+    // GeoStamp extras: shutter angle in video mode.
+    com.geostamp.camera.extras.ShutterAngle.formatOrNull(value)?.let { return it }
     return when {
         value <= 0L -> "0"
         value < 1_000_000_000L -> "1/${(1_000_000_000.0 / value).roundToLong()}"

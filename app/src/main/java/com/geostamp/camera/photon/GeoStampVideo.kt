@@ -36,6 +36,13 @@ object GeoStampVideo {
     var current: Stamp? = null
         private set
 
+    /**
+     * Extra last line for the stamp of the recording that starts next, such as "2× slow motion".
+     * Set by the recorder before its first frame; null for none.
+     */
+    @Volatile
+    var extraLine: String? = null
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
 
@@ -52,7 +59,10 @@ object GeoStampVideo {
                     try {
                         val config = GeoStamp.settings.snapshot()
                         val width = PhotoComposer.stampWidthFor(uprightWidth, uprightHeight, config.size)
-                        WatermarkRenderer.render(width, config, GeoStamp.data.value, ZonedDateTime.now(), null, preview = false)
+                        WatermarkRenderer.render(
+                            width, config, GeoStamp.data.value, ZonedDateTime.now(), null,
+                            preview = false, extraLine = extraLine,
+                        )
                             ?.let { Stamp(it, ++version, config.position, config.size) }
                     } catch (e: Exception) {
                         Log.w(TAG, "Could not draw the video stamp", e)
@@ -80,7 +90,10 @@ object GeoStampVideo {
  * turned against it to be upright when played. Call [draw] with the encoder surface bound, after
  * the frame is drawn; call [release] with the GL context current.
  */
-class VideoStampGl {
+class VideoStampGl(
+    /** How the encoded frames are coded, so the SDR stamp is converted to match (0 SDR, 1 HLG, 2 PQ). */
+    private val transferMode: Int = TRANSFER_SDR,
+) {
     private var program = 0
     private var texture = 0
     private var uploadedVersion = -1
@@ -152,6 +165,7 @@ class VideoStampGl {
             val posLoc = GLES30.glGetAttribLocation(program, "aPos")
             val texLoc = GLES30.glGetAttribLocation(program, "aTex")
             GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uTex"), 0)
+            GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uTransfer"), transferMode)
             vertices.position(0)
             GLES30.glEnableVertexAttribArray(posLoc)
             GLES30.glVertexAttribPointer(posLoc, 2, GLES30.GL_FLOAT, false, 16, vertices)
@@ -229,10 +243,10 @@ class VideoStampGl {
         return id
     }
 
-    private companion object {
-        const val TAG = "VideoStampGl"
+    companion object {
+        private const val TAG = "VideoStampGl"
 
-        const val VERTEX_SHADER = """
+        private const val VERTEX_SHADER = """
             attribute vec2 aPos;
             attribute vec2 aTex;
             varying vec2 vTex;
@@ -242,13 +256,49 @@ class VideoStampGl {
             }
         """
 
-        const val FRAGMENT_SHADER = """
-            precision mediump float;
+        private const val FRAGMENT_SHADER = """
+            precision highp float;
             varying vec2 vTex;
             uniform sampler2D uTex;
+            uniform int uTransfer;
+
+            vec3 srgbToLinear(vec3 c) {
+                return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+            }
+
+            // SDR white sits at the BT.2408 HDR reference white (203 nits).
+            vec3 toHdr(vec3 srgb) {
+                vec3 lin709 = srgbToLinear(clamp(srgb, 0.0, 1.0));
+                vec3 lin = mat3(
+                    0.6274, 0.0691, 0.0164,
+                    0.3293, 0.9195, 0.0880,
+                    0.0433, 0.0114, 0.8956
+                ) * lin709;
+                if (uTransfer == 2) {
+                    vec3 y = pow(lin * (203.0 / 10000.0), vec3(0.1593017578125));
+                    return pow((0.8359375 + 18.8515625 * y) / (1.0 + 18.6875 * y), vec3(78.84375));
+                }
+                // HLG: undo the system gamma for a 1000-nit display, then the HLG OETF.
+                vec3 e = pow(max(lin * (203.0 / 1000.0), vec3(0.0)), vec3(1.0 / 1.2));
+                vec3 lo = sqrt(3.0 * e);
+                vec3 hi = 0.17883277 * log(max(12.0 * e - 0.28466892, vec3(1e-6))) + 0.55991073;
+                return mix(lo, hi, step(vec3(1.0 / 12.0), e));
+            }
+
             void main() {
-                gl_FragColor = texture2D(uTex, vTex);
+                vec4 c = texture2D(uTex, vTex);
+                if (uTransfer == 0 || c.a <= 0.0) {
+                    gl_FragColor = c;
+                    return;
+                }
+                // Android bitmaps are premultiplied: convert the straight colour, then premultiply again.
+                vec3 hdr = toHdr(c.rgb / c.a);
+                gl_FragColor = vec4(hdr * c.a, c.a);
             }
         """
+
+        const val TRANSFER_SDR = 0
+        const val TRANSFER_HLG = 1
+        const val TRANSFER_PQ = 2
     }
 }

@@ -66,6 +66,8 @@ fun TimeLapseBadge(modifier: Modifier = Modifier) {
     val settings = androidx.compose.runtime.remember(context) { ExtrasSettings.get(context) }
     val intervalMs by settings.timeLapseIntervalMs.flow.collectAsState()
     val slowMotionFps by settings.slowMotionFps.flow.collectAsState()
+    val loweredFps by LowLightFrameRate.loweredFps.collectAsState()
+    val hdrRange by VideoHdr.activeRange.collectAsState()
     val text = when {
         slowMotionFps > 0 -> stringResource(R.string.extras_slow_motion_badge, slowMotionFps)
         intervalMs > 0 -> {
@@ -73,6 +75,10 @@ fun TimeLapseBadge(modifier: Modifier = Modifier) {
             val label = if (seconds % 1f == 0f) "${seconds.toInt()} s" else String.format(java.util.Locale.ROOT, "%.1f s", seconds)
             stringResource(R.string.extras_time_lapse_badge, label)
         }
+        hdrRange != VideoDynamicRange.SDR && loweredFps > 0 ->
+            stringResource(hdrRange.labelRes) + " · " + stringResource(R.string.extras_low_light_fps_badge, loweredFps)
+        hdrRange != VideoDynamicRange.SDR -> stringResource(hdrRange.labelRes)
+        loweredFps > 0 -> stringResource(R.string.extras_low_light_fps_badge, loweredFps)
         else -> return
     }
     Surface(

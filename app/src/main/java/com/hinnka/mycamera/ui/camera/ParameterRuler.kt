@@ -90,7 +90,9 @@ fun ParameterRuler(
     modifier: Modifier = Modifier
 ) {
     val isWhiteBalance = parameter == CameraParameter.WHITE_BALANCE
-    val scaleValues = remember(parameter, minValue, maxValue, valueStep, discreteValues) {
+    // GeoStamp extras: shutter-angle stops depend on the video frame rate.
+    val shutterAngleFps = com.geostamp.camera.extras.ShutterAngle.activeFps
+    val scaleValues = remember(parameter, minValue, maxValue, valueStep, discreteValues, shutterAngleFps) {
         discreteValues?.takeIf { it.isNotEmpty() } ?: getScaleValues(parameter, minValue, maxValue, valueStep)
     }
     val accentColor = AccentColor
@@ -425,7 +427,7 @@ internal fun getScaleValues(parameter: CameraParameter, minValue: Float, maxValu
             }
         }
 
-        CameraParameter.SHUTTER_SPEED -> {
+        CameraParameter.SHUTTER_SPEED -> com.geostamp.camera.extras.ShutterAngle.scaleOrNull(minValue, maxValue) ?: run {
             // Common shutter speeds in log scale
             // Values are in nanoseconds, show as fractions
             listOf(

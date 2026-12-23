@@ -333,9 +333,43 @@ fun ExtrasVideoSettings() {
 
         ExtrasDivider()
 
+        val dynamicRange by settings.videoDynamicRange.flow.collectAsState()
+        val rangeLabels = VideoDynamicRange.entries.associateWith { stringResource(it.labelRes) }
+        DropdownSettingItem(
+            title = stringResource(R.string.extras_video_dynamic_range),
+            description = stringResource(R.string.extras_video_dynamic_range_description),
+            value = rangeLabels.getValue(dynamicRange),
+            options = rangeLabels.values.toList(),
+            isLoading = false,
+            onExpanded = {},
+            onOptionSelected = { label -> settings.videoDynamicRange.value = rangeLabels.entries.first { it.value == label }.key },
+        )
+
+        ExtrasDivider()
+
+        val lowLight by settings.lowLightFrameRate.flow.collectAsState()
+        SwitchSettingItem(
+            title = stringResource(R.string.extras_low_light_frame_rate),
+            description = stringResource(R.string.extras_low_light_frame_rate_description),
+            checked = lowLight,
+            onCheckedChange = { settings.lowLightFrameRate.value = it },
+        )
+
+        ExtrasDivider()
+
+        val shutterAngle by settings.shutterAngle.flow.collectAsState()
+        SwitchSettingItem(
+            title = stringResource(R.string.extras_shutter_angle),
+            description = stringResource(R.string.extras_shutter_angle_description),
+            checked = shutterAngle,
+            onCheckedChange = { settings.shutterAngle.value = it },
+        )
+
+        ExtrasDivider()
+
         val slowMotion by settings.slowMotionFps.flow.collectAsState()
         val slowLabels = SLOW_MOTION_FPS.associateWith { fps ->
-            if (fps == 0) off else stringResource(R.string.extras_slow_motion_option, fps, fps / 30)
+            if (fps == 0) off else stringResource(R.string.extras_slow_motion_option, fps, fps / SlowMotion.PLAYBACK_FPS)
         }
         val currentSlow = SLOW_MOTION_FPS.minBy { kotlin.math.abs(it - slowMotion) }
         DropdownSettingItem(
@@ -350,4 +384,4 @@ fun ExtrasVideoSettings() {
     }
 }
 
-private val SLOW_MOTION_FPS = listOf(0, 120, 240)
+private val SLOW_MOTION_FPS = listOf(0, 60, 120, 240)

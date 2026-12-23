@@ -271,6 +271,10 @@ class VideoRecorder(
         requestedFps = fps
         slowMotionClock = slowMotionCaptureFps.takeIf { it > fps }
             ?.let { com.geostamp.camera.extras.SlowMotionClock(it, fps) }
+        // GeoStamp: slow-motion clips print their speed on the video stamp.
+        com.geostamp.camera.photon.GeoStampVideo.extraLine = slowMotionClock?.let {
+            context.getString(com.hinnka.mycamera.R.string.extras_slow_motion_stamp, slowMotionCaptureFps / fps)
+        }
         timeLapseClock = com.geostamp.camera.extras.VideoExtras.timeLapseIntervalNs(context)
             .takeIf { it > 0L && slowMotionClock == null }
             ?.let { com.geostamp.camera.extras.TimeLapseClock(it, fps) }
@@ -460,6 +464,16 @@ class VideoRecorder(
             isFrameOpticallyInverted = isFrameOpticallyInverted,
         )
         realtimeRenderer.geoStampOrientationHintDegrees = requestedOrientationHintDegrees
+        // GeoStamp: HDR10+ metadata goes to the encoder with the next frame.
+        if (encoderColorConfig.hdr10PlusMetadata) {
+            realtimeRenderer.hdr10PlusSink = { metadata ->
+                runCatching {
+                    videoEncoder?.setParameters(android.os.Bundle().apply {
+                        putByteArray(MediaFormat.KEY_HDR10_PLUS_INFO, metadata)
+                    })
+                }.onFailure { PLog.w(TAG, "HDR10+ metadata rejected: ${it.message}") }
+            }
+        }
         renderer = realtimeRenderer
         realtimeRenderer.initialize(
             encoderSurface = encoderSurface,

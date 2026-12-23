@@ -414,6 +414,8 @@ open class MainActivity : AppCompatActivity() {
                         }
 
                         if (!isSecureCamera) AppUpdateInstallPrompt()
+                        // GeoStamp: offer to view or share the report after a crash.
+                        if (!isSecureCamera) com.geostamp.camera.photon.CrashReportPrompt()
                     }
                 }
             }

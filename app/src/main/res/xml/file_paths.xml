@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <files-path name="my_photos" path="photos/" />
+    <files-path name="crash_reports" path="crash_reports/" />
     <cache-path name="shared_images" path="shared/" />
     <cache-path name="updates" path="updates/" />
     <external-files-path name="downloaded_updates" path="Download/updates/" />

@@ -395,7 +395,9 @@ internal fun M3ParameterControlBody(
     val chipUnselectedBg = if (isM3) colorScheme.surfaceContainerHighest else Color.White.copy(alpha = 0.12f)
     val chipUnselectedFg = if (isM3) colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.78f)
     val isWhiteBalance = parameter == CameraParameter.WHITE_BALANCE
-    val scaleValues = remember(parameter, minValue, maxValue, valueStep, discreteValues) {
+    // GeoStamp extras: shutter-angle stops depend on the video frame rate.
+    val shutterAngleFps = com.geostamp.camera.extras.ShutterAngle.activeFps
+    val scaleValues = remember(parameter, minValue, maxValue, valueStep, discreteValues, shutterAngleFps) {
         discreteValues?.takeIf { it.isNotEmpty() } ?: getScaleValues(parameter, minValue, maxValue, valueStep)
     }
     var selectedValue by remember(parameter, scaleValues) { mutableFloatStateOf(currentValue) }

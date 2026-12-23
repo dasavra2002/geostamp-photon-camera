@@ -119,7 +119,14 @@ object WatermarkRenderer {
         return parts.joinToString(" ")
     }
 
-    private fun buildLines(config: StampConfig, d: StampData, time: ZonedDateTime, cameraLabel: String?, preview: Boolean): List<Line> {
+    private fun buildLines(
+        config: StampConfig,
+        d: StampData,
+        time: ZonedDateTime,
+        cameraLabel: String?,
+        preview: Boolean,
+        extraLine: String? = null,
+    ): List<Line> {
         val lines = mutableListOf<Line>()
         val flag = if (config.has(StampField.COUNTRY_FLAG)) flagEmoji(d.countryCode) else ""
         if (config.has(StampField.TITLE)) {
@@ -156,6 +163,7 @@ object WatermarkRenderer {
         if (config.has(StampField.CAMERA_INFO) && !cameraLabel.isNullOrBlank()) lines += Line(StampLocalizer.cameraLabel(config.language), cameraLabel)
         if (config.has(StampField.CUSTOM_1) && config.custom1Label.isNotBlank()) lines += Line("${config.custom1Label}: ", config.custom1Value.ifBlank { "-" })
         if (config.has(StampField.CUSTOM_2) && config.custom2Label.isNotBlank()) lines += Line("${config.custom2Label}: ", config.custom2Value.ifBlank { "-" })
+        if (!extraLine.isNullOrBlank()) lines += Line("", extraLine)
         return lines
     }
 
@@ -227,8 +235,9 @@ object WatermarkRenderer {
         time: ZonedDateTime,
         cameraLabel: String? = null,
         preview: Boolean = false,
+        extraLine: String? = null,
     ): Bitmap? {
-        val lines = buildLines(config, data, time, cameraLabel, preview)
+        val lines = buildLines(config, data, time, cameraLabel, preview, extraLine)
         val chips = buildChips(config, data)
         val showMap = config.has(StampField.MAP)
         val logo = if (config.has(StampField.LOGO)) config.logo else null
