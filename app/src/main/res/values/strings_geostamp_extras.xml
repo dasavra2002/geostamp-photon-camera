@@ -125,8 +125,10 @@
     <string name="extras_video_tag">Tag</string>
     <string name="extras_video_tag_count">Tag (%1$d)</string>
     <string name="extras_video_dynamic_range">Dynamic range</string>
-    <string name="extras_video_dynamic_range_description">HLG and HDR10 record 10-bit HDR video (H.265) straight from the camera\'s HDR output. Needs Android 13 or later and a camera and encoder that support it, otherwise SDR is recorded. Looks, LUTs, Log and film effects are not applied to HDR videos, and HDR is not used with enhanced stabilization or slow motion.</string>
+    <string name="extras_video_dynamic_range_description">HLG, HDR10, HDR10+ and Dolby Vision record 10-bit HDR video straight from the camera\'s HDR output. HDR10+ adds scene brightness data the app measures while recording. Dolby Vision (profile 8.4) needs the phone maker\'s Dolby Vision encoder. Needs Android 13 or later and a camera and encoder that support the mode, otherwise SDR is recorded. Looks, LUTs, Log and film effects are not applied to HDR videos, and HDR is not used with enhanced stabilization or slow motion.</string>
     <string name="extras_video_dynamic_range_sdr">SDR</string>
     <string name="extras_video_dynamic_range_hlg">HDR (HLG)</string>
     <string name="extras_video_dynamic_range_hdr10">HDR10</string>
+    <string name="extras_video_dynamic_range_hdr10_plus">HDR10+</string>
+    <string name="extras_video_dynamic_range_dolby_vision">Dolby Vision</string>
 </resources>

@@ -22,6 +22,13 @@ enum class VideoDynamicRange(@StringRes val labelRes: Int) {
     SDR(R.string.extras_video_dynamic_range_sdr),
     HLG(R.string.extras_video_dynamic_range_hlg),
     HDR10(R.string.extras_video_dynamic_range_hdr10),
+    /** HDR10 with per-scene ST 2094-40 metadata that this app measures from the frames. */
+    HDR10_PLUS(R.string.extras_video_dynamic_range_hdr10_plus),
+    /** Dolby Vision profile 8.4 (HLG base layer); needs the phone maker's Dolby Vision encoder. */
+    DOLBY_VISION(R.string.extras_video_dynamic_range_dolby_vision);
+
+    /** PQ-coded ranges; the others are HLG-coded. */
+    val isPq: Boolean get() = this == HDR10 || this == HDR10_PLUS
 }
 
 /**
@@ -50,8 +57,9 @@ object VideoHdr {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
         return when (range) {
             VideoDynamicRange.SDR -> null
-            VideoDynamicRange.HLG -> DynamicRangeProfiles.HLG10
-            VideoDynamicRange.HDR10 -> DynamicRangeProfiles.HDR10
+            VideoDynamicRange.HLG, VideoDynamicRange.DOLBY_VISION -> DynamicRangeProfiles.HLG10
+            // HDR10+ metadata is measured by the app, so a plain HDR10 (PQ) stream is enough.
+            VideoDynamicRange.HDR10, VideoDynamicRange.HDR10_PLUS -> DynamicRangeProfiles.HDR10
         }
     }
 
@@ -81,20 +89,27 @@ object VideoHdr {
         }
     }
 
-    private fun hevcProfileFor(range: VideoDynamicRange): Int? = when (range) {
+    private fun codecProfileFor(range: VideoDynamicRange): Int? = when (range) {
         VideoDynamicRange.SDR -> null
         VideoDynamicRange.HLG -> MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10
         VideoDynamicRange.HDR10 -> MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10
+        VideoDynamicRange.HDR10_PLUS -> MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10Plus
+        VideoDynamicRange.DOLBY_VISION -> MediaCodecInfo.CodecProfileLevel.DolbyVisionProfileDvheSt
     }
 
-    /** True when an HEVC encoder on this phone has the profile [range] needs. */
+    /** Encoder MIME type for [range]: Dolby Vision has its own; every other HDR mode is HEVC. */
+    fun codecMime(range: VideoDynamicRange): String =
+        if (range == VideoDynamicRange.DOLBY_VISION) MediaFormat.MIMETYPE_VIDEO_DOLBY_VISION else MediaFormat.MIMETYPE_VIDEO_HEVC
+
+    /** True when an encoder on this phone has the profile [range] needs. */
     fun encoderSupports(range: VideoDynamicRange): Boolean {
-        val wanted = hevcProfileFor(range) ?: return true
+        val wanted = codecProfileFor(range) ?: return true
+        val mime = codecMime(range)
         return runCatching {
             MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
                 info.isEncoder &&
-                    info.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, ignoreCase = true) } &&
-                    info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_HEVC).profileLevels.any { it.profile == wanted }
+                    info.supportedTypes.any { it.equals(mime, ignoreCase = true) } &&
+                    info.getCapabilitiesForType(mime).profileLevels.any { it.profile == wanted }
             }
         }.getOrDefault(false)
     }
@@ -117,7 +132,7 @@ object VideoHdr {
             enhancedStabilization -> "not available with enhanced stabilization"
             slowMotion -> "not available in slow motion"
             !cameraSupports(characteristics, wanted) -> "camera does not list the profile"
-            !encoderSupports(wanted) -> "no HEVC encoder with the profile"
+            !encoderSupports(wanted) -> "no ${codecMime(wanted)} encoder with the profile"
             else -> null
         }
         if (reason != null) {
@@ -129,8 +144,8 @@ object VideoHdr {
 
     /** Encoder colour settings for an HDR recording with [codecInfo], or null if it can't. */
     fun encoderConfig(codecInfo: MediaCodecInfo, codecMime: String, range: VideoDynamicRange): VideoEncoderColorConfig? {
-        val profile = hevcProfileFor(range) ?: return null
-        if (!codecMime.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, ignoreCase = true)) return null
+        val profile = codecProfileFor(range) ?: return null
+        if (!codecMime.equals(codecMime(range), ignoreCase = true)) return null
         val supported = runCatching {
             codecInfo.getCapabilitiesForType(codecMime).profileLevels.any { it.profile == profile }
         }.getOrDefault(false)
@@ -138,15 +153,12 @@ object VideoHdr {
         return VideoEncoderColorConfig(
             pipeline = VideoEncodedColorPipeline.HDR_PASSTHROUGH,
             colorStandard = MediaFormat.COLOR_STANDARD_BT2020,
-            colorTransfer = if (range == VideoDynamicRange.HLG) {
-                MediaFormat.COLOR_TRANSFER_HLG
-            } else {
-                MediaFormat.COLOR_TRANSFER_ST2084
-            },
+            colorTransfer = if (range.isPq) MediaFormat.COLOR_TRANSFER_ST2084 else MediaFormat.COLOR_TRANSFER_HLG,
             colorRange = MediaFormat.COLOR_RANGE_LIMITED,
             codecProfile = profile,
             prefer10BitInputSurface = true,
-            hdrStaticInfo = if (range == VideoDynamicRange.HDR10) hdr10StaticInfo() else null,
+            hdrStaticInfo = if (range.isPq) hdr10StaticInfo() else null,
+            hdr10PlusMetadata = range == VideoDynamicRange.HDR10_PLUS,
             debugName = "hdr-${range.name.lowercase()}",
         )
     }

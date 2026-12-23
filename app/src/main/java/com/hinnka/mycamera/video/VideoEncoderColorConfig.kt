@@ -28,6 +28,8 @@ data class VideoEncoderColorConfig(
     val prefer10BitInputSurface: Boolean = false,
     /** CTA-861.3 static HDR metadata (HDR10), or null. */
     val hdrStaticInfo: java.nio.ByteBuffer? = null,
+    /** GeoStamp: HDR10+; the renderer measures frames and sends ST 2094-40 metadata to the encoder. */
+    val hdr10PlusMetadata: Boolean = false,
     val debugName: String
 ) {
     fun applyTo(format: MediaFormat) {

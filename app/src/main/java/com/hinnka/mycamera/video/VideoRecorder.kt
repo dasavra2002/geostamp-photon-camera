@@ -464,6 +464,16 @@ class VideoRecorder(
             isFrameOpticallyInverted = isFrameOpticallyInverted,
         )
         realtimeRenderer.geoStampOrientationHintDegrees = requestedOrientationHintDegrees
+        // GeoStamp: HDR10+ metadata goes to the encoder with the next frame.
+        if (encoderColorConfig.hdr10PlusMetadata) {
+            realtimeRenderer.hdr10PlusSink = { metadata ->
+                runCatching {
+                    videoEncoder?.setParameters(android.os.Bundle().apply {
+                        putByteArray(MediaFormat.KEY_HDR10_PLUS_INFO, metadata)
+                    })
+                }.onFailure { PLog.w(TAG, "HDR10+ metadata rejected: ${it.message}") }
+            }
+        }
         renderer = realtimeRenderer
         realtimeRenderer.initialize(
             encoderSurface = encoderSurface,

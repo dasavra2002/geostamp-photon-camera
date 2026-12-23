@@ -8558,7 +8558,7 @@ class Camera2Controller(private val context: Context) {
             },
             bitrateMbps = _state.value.videoConfig.bitrate.bitrateMbps,
             codecMime = if (isHdr) {
-                android.media.MediaFormat.MIMETYPE_VIDEO_HEVC
+                com.geostamp.camera.extras.VideoHdr.codecMime(hdrRange)
             } else {
                 _state.value.videoConfig.codec.mimeType
             },

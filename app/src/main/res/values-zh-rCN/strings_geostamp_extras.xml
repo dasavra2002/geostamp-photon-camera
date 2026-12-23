@@ -111,8 +111,10 @@
     <string name="extras_video_tag">标记</string>
     <string name="extras_video_tag_count">标记 (%1$d)</string>
     <string name="extras_video_dynamic_range">动态范围</string>
-    <string name="extras_video_dynamic_range_description">HLG 和 HDR10 直接使用相机的 HDR 输出录制 10 位 HDR 视频（H.265）。需要 Android 13 或更高版本，且相机和编码器支持，否则录制 SDR。HDR 视频不应用风格、LUT、Log 和胶片效果，增强防抖和慢动作时也不使用 HDR。</string>
+    <string name="extras_video_dynamic_range_description">HLG、HDR10、HDR10+ 和杜比视界直接使用相机的 HDR 输出录制 10 位 HDR 视频。HDR10+ 会附加应用在录制时测量的场景亮度数据。杜比视界（Profile 8.4）需要手机厂商的杜比视界编码器。需要 Android 13 或更高版本，且相机和编码器支持该模式，否则录制 SDR。HDR 视频不应用风格、LUT、Log 和胶片效果，增强防抖和慢动作时也不使用 HDR。</string>
     <string name="extras_video_dynamic_range_sdr">SDR</string>
     <string name="extras_video_dynamic_range_hlg">HDR (HLG)</string>
     <string name="extras_video_dynamic_range_hdr10">HDR10</string>
+    <string name="extras_video_dynamic_range_hdr10_plus">HDR10+</string>
+    <string name="extras_video_dynamic_range_dolby_vision">杜比视界</string>
 </resources>

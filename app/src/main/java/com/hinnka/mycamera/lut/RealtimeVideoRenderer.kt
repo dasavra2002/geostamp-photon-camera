@@ -115,6 +115,15 @@ class RealtimeVideoRenderer(
     // GeoStamp: HDR video copies the camera's 10-bit HLG/PQ frames without SDR colour processing.
     private val hdrPassthrough = encoderColorConfig.pipeline == VideoEncodedColorPipeline.HDR_PASSTHROUGH
     private val hdrPassthroughGl = com.geostamp.camera.extras.HdrPassthroughGl()
+    private val hdr10PlusAnalyzer = if (encoderColorConfig.hdr10PlusMetadata) {
+        com.geostamp.camera.extras.Hdr10PlusAnalyzer()
+    } else {
+        null
+    }
+
+    /** GeoStamp: receives HDR10+ metadata for the frame about to be submitted (encoder thread-safe). */
+    @Volatile
+    var hdr10PlusSink: ((ByteArray) -> Unit)? = null
 
     /** Rotation the video file will carry, so the stamp can be drawn upright for playback. */
     @Volatile
@@ -391,6 +400,9 @@ class RealtimeVideoRenderer(
 
         }
 
+        // GeoStamp: HDR10+ scene metadata measured before the stamp is drawn over the frame.
+        hdr10PlusAnalyzer?.measure(encoderOutputSize.width, encoderOutputSize.height)
+            ?.let { metadata -> hdr10PlusSink?.invoke(metadata) }
         val snapshotPbo = if (onSnapshot != null) beginSnapshotReadback() else 0
         // After the snapshot read so a photo taken while filming is not stamped twice.
         geoStampGl.draw(encoderOutputSize.width, encoderOutputSize.height, geoStampOrientationHintDegrees)
@@ -1120,6 +1132,7 @@ class RealtimeVideoRenderer(
         }
         geoStampGl.release()
         hdrPassthroughGl.release()
+        hdr10PlusAnalyzer?.release()
         cameraSurfaceTexture?.setOnFrameAvailableListener(null)
         cameraSurface?.release()
         cameraSurface = null
