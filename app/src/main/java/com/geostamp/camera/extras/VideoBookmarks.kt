@@ -38,12 +38,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * Video bookmarks: a Tag button while filming marks moments with the time and GPS fix. When the
+ * Video bookmarks: a Tag button while filming marks moments with the time and GPS fix. The tags
+ * become chapter marks in the MP4 ([Mp4Chapters]) and go into the Reports CSV/KML exports. When the
  * recording is saved, the tags go to `Documents/GeoStamp/VideoTags/<video name>.tags.json`
  * (Android doesn't let apps put non-media files in the camera folder).
  */
@@ -112,7 +114,11 @@ object VideoBookmarks {
         scope.launch {
             try {
                 val videoName = displayName(app, videoUri) ?: "video_${System.currentTimeMillis()}.mp4"
-                write(app, videoName, toJson(videoName, videoUri, taken))
+                val json = toJson(videoName, videoUri, taken)
+                // App-private copy for the Reports exports (CSV/KML) and the MP4 chapters.
+                File(privateDir(app).apply { mkdirs() }, videoName.substringBeforeLast('.') + ".tags.json").writeText(json)
+                Mp4Chapters.addTo(app, videoUri, taken.mapIndexed { i, m -> m.videoMs to "Tag ${i + 1}" })
+                write(app, videoName, json)
             } catch (e: Exception) {
                 Log.w(TAG, "Could not save video tags", e)
             }
@@ -142,6 +148,49 @@ object VideoBookmarks {
             put("speedFactor", speedFactor)
             put("tags", tags)
         }.toString(2)
+    }
+
+    /** One saved tag, for reports. */
+    data class SavedTag(
+        val video: String,
+        val index: Int,
+        val videoTime: String,
+        val time: String,
+        val latitude: Double?,
+        val longitude: Double?,
+        val altitudeM: Double?,
+        val site: String?,
+    )
+
+    private fun privateDir(context: Context) = File(context.filesDir, "geostamp/video_tags")
+
+    /** Every tag saved by this app, oldest video first. Call off the main thread. */
+    fun loadAll(context: Context): List<SavedTag> {
+        val files = privateDir(context).listFiles { f -> f.name.endsWith(".tags.json") }?.sortedBy { it.lastModified() }
+            ?: return emptyList()
+        return files.flatMap { file ->
+            runCatching {
+                val root = JSONObject(file.readText())
+                val video = root.optString("video", file.name.removeSuffix(".tags.json"))
+                val tags = root.optJSONArray("tags") ?: JSONArray()
+                (0 until tags.length()).map { i ->
+                    val t = tags.getJSONObject(i)
+                    SavedTag(
+                        video = video,
+                        index = t.optInt("index", i + 1),
+                        videoTime = t.optString("videoTime"),
+                        time = t.optString("time"),
+                        latitude = t.optDouble("latitude").takeUnless { it.isNaN() },
+                        longitude = t.optDouble("longitude").takeUnless { it.isNaN() },
+                        altitudeM = t.optDouble("altitudeM").takeUnless { it.isNaN() },
+                        site = t.optString("site").takeIf { it.isNotBlank() },
+                    )
+                }
+            }.getOrElse {
+                Log.w(TAG, "Unreadable tags file ${file.name}", it)
+                emptyList()
+            }
+        }
     }
 
     private fun formatTime(ms: Long): String {

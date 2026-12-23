@@ -443,8 +443,14 @@ fun GalleryScreen(
                 }
             }
 
+            // Video bookmarks also go into the CSV and Google Earth exports.
+            val hasVideoTags by androidx.compose.runtime.produceState(false) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.geostamp.camera.extras.VideoBookmarks.loadAll(context).isNotEmpty()
+                }
+            }
             // Material 3 Action Chips Row for Reports & Backups
-            if (state.items.isNotEmpty()) {
+            if (state.items.isNotEmpty() || hasVideoTags) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

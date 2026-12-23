@@ -333,7 +333,8 @@ object ReportGenerator {
         context: Context,
         items: List<GalleryItem>,
     ): Uri? = withContext(Dispatchers.IO) {
-        if (items.isEmpty()) return@withContext null
+        val videoTags = com.geostamp.camera.extras.VideoBookmarks.loadAll(context)
+        if (items.isEmpty() && videoTags.isEmpty()) return@withContext null
 
         val csv = buildString {
             append("Photo Name,Latitude,Longitude,Altitude (m),Plus Code,Timestamp,Address,Title\n")
@@ -349,6 +350,18 @@ object ReportGenerator {
                 append(escape(dt)).append(',')
                 append(escape(d.address)).append(',')
                 append(escape(d.title)).append('\n')
+            }
+            // Video bookmarks: one row per tag, named "<video> @ <time in video>".
+            fun esc(s: String?) = "\"" + (s ?: "").replace("\"", "\"\"") + "\""
+            for (tag in videoTags) {
+                append(esc("${tag.video} @ ${tag.videoTime}")).append(',')
+                append(tag.latitude?.let { String.format(Locale.US, "%.6f", it) } ?: "").append(',')
+                append(tag.longitude?.let { String.format(Locale.US, "%.6f", it) } ?: "").append(',')
+                append(tag.altitudeM?.let { String.format(Locale.US, "%.1f", it) } ?: "").append(',')
+                append(esc(null)).append(',')
+                append(esc(tag.time)).append(',')
+                append(esc(null)).append(',')
+                append(esc(listOfNotNull("Video tag ${tag.index}", tag.site).joinToString(" - "))).append('\n')
             }
         }
 
@@ -367,7 +380,9 @@ object ReportGenerator {
         docName: String = "GeoStamp Photos Map",
     ): Uri? = withContext(Dispatchers.IO) {
         val geoItems = items.filter { it.data.latitude != null && it.data.longitude != null }
-        if (geoItems.isEmpty()) return@withContext null
+        val videoTags = com.geostamp.camera.extras.VideoBookmarks.loadAll(context)
+            .filter { it.latitude != null && it.longitude != null }
+        if (geoItems.isEmpty() && videoTags.isEmpty()) return@withContext null
 
         val kml = buildString {
             append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
@@ -393,6 +408,25 @@ object ReportGenerator {
                 append("      </Point>\n")
                 append("    </Placemark>\n")
             }
+            if (videoTags.isNotEmpty()) {
+                append("    <Folder>\n")
+                append("      <name>Video tags</name>\n")
+                for (tag in videoTags) {
+                    append("      <Placemark>\n")
+                    append("        <name>").append(xmlEscape("${tag.video} @ ${tag.videoTime}")).append("</name>\n")
+                    append("        <description><![CDATA[\n")
+                    append("          <p><b>Video tag:</b> ").append(tag.index).append("</p>\n")
+                    append("          <p><b>Time:</b> ").append(tag.time).append("</p>\n")
+                    tag.site?.let { append("          <p><b>Site:</b> ").append(it).append("</p>\n") }
+                    append("        ]]></description>\n")
+                    append("        <Point><coordinates>")
+                    append(String.format(Locale.US, "%.6f,%.6f", tag.longitude, tag.latitude))
+                    tag.altitudeM?.let { append(String.format(Locale.US, ",%.1f", it)) }
+                    append("</coordinates></Point>\n")
+                    append("      </Placemark>\n")
+                }
+                append("    </Folder>\n")
+            }
             append("  </Document>\n")
             append("</kml>\n")
         }
@@ -404,6 +438,9 @@ object ReportGenerator {
 
         saveFileToStorage(context, temp, fileName, "application/vnd.google-earth.kml+xml")
     }
+
+    private fun xmlEscape(s: String) =
+        s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
     private fun savePdfToStorage(context: Context, temp: File, name: String): Uri? {
         return saveFileToStorage(context, temp, name, "application/pdf")
